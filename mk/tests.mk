@@ -1,13 +1,12 @@
 # Tests: E2E suites, probes, usage reporter, CI timings.
 # Included from the Makefile after mk/config.mk.
 
-# Job from the CronJob's template, plus REPORTER_DAY=today and, for external
-# IdPs, the profile's REPORTER_RUCIO_* (env overrides the chart's ConfigMap).
-REPORTER_JOB_PY := import sys, os, json, datetime; cj = json.load(sys.stdin); \
+# Job from the deployed CronJob's template; only REPORTER_DAY is set (today),
+# so the test exercises the CronJob's own config and secret.
+REPORTER_JOB_PY := import sys, json, datetime; cj = json.load(sys.stdin); \
   job = {"apiVersion": "batch/v1", "kind": "Job", "metadata": {"name": sys.argv[1]}, "spec": cj["spec"]["jobTemplate"]["spec"]}; \
   env = job["spec"]["template"]["spec"]["containers"][0].setdefault("env", []); \
   env.append({"name": "REPORTER_DAY", "value": datetime.datetime.utcnow().date().isoformat()}); \
-  env.extend({"name": k, "value": os.environ[k]} for k in ("REPORTER_RUCIO_TOKEN_URL", "REPORTER_RUCIO_CLIENT_ID", "REPORTER_RUCIO_SCOPE", "REPORTER_RUCIO_RESOURCE") if os.environ.get(k)); \
   print(json.dumps(job))
 REPORTER_CHECK_PY := import sys, json; r = [json.loads(l) for l in sys.stdin if l.startswith("{")]; \
   assert any(x["group_id"] == "suc1" and x["value"] > 0 for x in r), "no suc1 usage"; print("✓ suc1 reported")
@@ -72,8 +71,6 @@ test-authz-user: ## Authz tier from userinfo entitlements for a real user token.
 	@[ -n "$(BEARER_TOKEN)" ] || { echo "ERROR: BEARER_TOKEN must be set — log in with 'rucio whoami' first"; exit 1; }
 	@$(EXEC_RUCIO) bash -c "USER_TOKEN='$(BEARER_TOKEN)' RUNTIME=$(RUNTIME) K8S_NAMESPACE=$(K8S_NAMESPACE) pytest /tests/test_authz_user.py -v"
 
-REPORTER_TRIES ?= 3
-
 .PHONY: test-usage-reporter
 test-usage-reporter: ## Usage reporter dry-run: today's transfers report suc1 > 0
 ifeq ($(RUNTIME),compose)
@@ -85,7 +82,7 @@ ifeq ($(RUNTIME),compose)
 	  echo "… Rucio server error, retrying in 20s ($$try/$(REPORTER_TRIES))"; sleep 20; \
 	done; \
 	case $$rc in 0|2) ;; *) echo "✗ reporter exit code $$rc"; \
-	  $(COMPOSE) logs --tail=200 rucio-server | grep -B5 -A30 'history/list' || true; exit 1;; esac; \
+		$(COMPOSE) logs --tail=300 rucio-server | grep -v 'GET /ping' | grep -B2 -A40 -E 'Traceback|Exception|OPA' || true; exit 1;; esac; \
 	echo "$$out" | python3 -c '$(REPORTER_CHECK_PY)'
 else
 	@jobs=; trap '$(KUBECTL) delete job $$jobs --ignore-not-found >/dev/null 2>&1' EXIT; \
@@ -102,7 +99,7 @@ else
 	  echo "… Rucio server error, retrying in 20s ($$try/$(REPORTER_TRIES))"; sleep 20; \
 	done; \
 	case $$rc in 0|2) ;; *) echo "✗ reporter exit code $$rc"; \
-	  $(KUBECTL) logs deploy/rucio-server --tail=200 | grep -B5 -A30 'history/list' || true; exit 1;; esac; \
+		$(KUBECTL) logs deploy/rucio-server -c httpd-error-log --tail=300 | grep -B2 -A40 -E 'Traceback|Exception|OPA' || true; exit 1;; esac; \
 	echo "$$out" | python3 -c '$(REPORTER_CHECK_PY)'
 endif
 
