@@ -12,7 +12,11 @@ HELM_SET = --set global.tokenMode=$(TOKEN_MODE) \
 	--set rucio-daemons.enabled=$(if $(filter daemons,$(DAEMON_MODE)),true,false) \
 	--set observability.enabled=$(if $(filter 1,$(OBSERVABILITY)),true,false) \
 	--set usage-reporter.enabled=true \
-	$(if $(filter local,$(SCOPE_PROFILE)),,--set-string global.usageReporterClientSecret=$(REPORTER_RUCIO_CLIENT_SECRET))
+	$(if $(filter local,$(SCOPE_PROFILE)),,--set-string global.usageReporterClientSecret=$(REPORTER_RUCIO_CLIENT_SECRET) \
+	--set-string 'usage-reporter.config.REPORTER_RUCIO_TOKEN_URL=$(REPORTER_RUCIO_TOKEN_URL)' \
+	--set-string 'usage-reporter.config.REPORTER_RUCIO_CLIENT_ID=$(REPORTER_RUCIO_CLIENT_ID)' \
+	--set-string 'usage-reporter.config.REPORTER_RUCIO_SCOPE=$(REPORTER_RUCIO_SCOPE)' \
+	--set-string 'usage-reporter.config.REPORTER_RUCIO_RESOURCE=$(REPORTER_RUCIO_RESOURCE)')
 
 # Helm creates subchart CRDs only on first install, never on upgrade, so apply
 # the Prometheus Operator CRDs explicitly (server-side: they exceed the annotation limit).

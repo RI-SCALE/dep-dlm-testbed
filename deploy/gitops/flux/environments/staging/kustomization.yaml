@@ -7,12 +7,14 @@ resources:
   - ../../components/rucio-server.yaml
   - ../../components/rucio-daemons.yaml
   - ../../components/opa.yaml
+  - ../../components/usage-reporter.yaml
   - ../../components/observability.yaml        # exporters + PodMonitoring only; no kube-prometheus-stack/Loki/Alloy
 configMapGenerator:
   - { name: rucio-server-values,  namespace: flux-system, files: [ rucio-server.yaml=../../../base/values/rucio-server.yaml ] }
   - { name: rucio-daemons-values, namespace: flux-system, files: [ rucio-daemons.yaml=../../../base/values/rucio-daemons.yaml ] }
   - { name: fts-values,           namespace: flux-system, files: [ fts.yaml=../../../base/values/fts.yaml ] }
   - { name: opa-values,           namespace: flux-system, files: [ opa.yaml=../../../base/values/opa.yaml ] }
+  - { name: usage-reporter-values,           namespace: flux-system, files: [ usage-reporter.yaml=../../../base/values/usage-reporter.yaml ] }
   - { name: observability-values, namespace: flux-system, files: [ observability.yaml=../../../base/values/observability.yaml ] }
   # Staging-specific overlays, layered on top of base via a second
   # valuesFrom entry (patches below) — same role as ArgoCD's second

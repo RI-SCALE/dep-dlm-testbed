@@ -21,7 +21,10 @@ resource "google_secret_manager_secret_version" "secrets" {
       bootstrap_userpass_pwd = var.bootstrap_userpass_pwd
       oidc_issuer            = var.oidc_issuer
       oidc_token_strategy    = var.token_mode == "managed" ? "exchange" : "client_credentials"
-      oidc_expected_scope    = var.oidc_expected_scope
+      # EGI Check-in never grants offline_access to client_credentials tokens
+      # (the usage reporter's); configs/rucio/egi-dev/server.*.cfg validate
+      # without it. LS AAI keeps it, as configs/rucio/ls-aai-dev/ does.
+      oidc_expected_scope    = var.scope_profile == "egi-dev" ? join(" ", [for s in split(" ", var.oidc_expected_scope) : s if s != "offline_access"]) : var.oidc_expected_scope
       oidc_expected_audience = var.oidc_expected_audience
     })
     "alembic.ini" = templatefile("${path.module}/templates/alembic.ini.tftpl", {
@@ -67,7 +70,12 @@ resource "google_secret_manager_secret_version" "secrets" {
     "valstorage-ip" = var.storage_ip
     # sql_exporter DSNs (design doc 005), read by the observability chart's
     # exporters via exporters.<db>.dsnSecret. Passwords are URL-encoded.
-    "rucio-db-dsn" = "postgres://rucio:${urlencode(var.rucio_db_password)}@${var.rucio_db_host}:5432/rucio?sslmode=disable"
-    "fts-db-dsn"   = "mysql://fts:${urlencode(var.fts_db_password)}@${var.fts_db_host}:3306/fts"
+    "rucio-db-dsn"                 = "postgres://rucio:${urlencode(var.rucio_db_password)}@${var.rucio_db_host}:5432/rucio?sslmode=disable"
+    "fts-db-dsn"                   = "mysql://fts:${urlencode(var.fts_db_password)}@${var.fts_db_host}:3306/fts"
+    "usage-reporter-client-secret" = var.reporter_rucio_client_secret
+    "usage-reporter-token-url"     = var.reporter_rucio.token_url
+    "usage-reporter-client-id"     = var.reporter_rucio.client_id
+    "usage-reporter-scope"         = var.reporter_rucio.scope
+    "usage-reporter-resource"      = var.reporter_rucio.resource
   })
 }

@@ -1,16 +1,20 @@
 fullnameOverride: usage-reporter
+# Profile-independent settings. The reporter's OIDC client (token URL, client
+# ID, scope, resource) differs per scope profile and comes from testbed-secrets:
+# Vault seed in sandbox, Secret Manager (Terraform) in staging/production.
 config:
   REPORTER_DRY_RUN: "true"
   REPORTER_LOOKBACK_DAYS: "0"
   REPORTER_RUCIO_HOST: http://rucio-server
-  REPORTER_RUCIO_TOKEN_URL: https://keycloak:8443/realms/rucio/protocol/openid-connect/token
-  REPORTER_RUCIO_CLIENT_ID: usage-reporter
-  REPORTER_RUCIO_SCOPE: "openid offline_access storage.read:/ storage.modify:/"
   # dry-run never calls ARGO; placeholders only satisfy validation
   REPORTER_ARGO_METRIC_DEFINITION_ID: dry-run
   REPORTER_ARGO_TOKEN_URL: https://keycloak:8443/realms/rucio/protocol/openid-connect/token
   REPORTER_PROJECTS: '{"RI-SCALE_ENES": {"installation_id": "dry-run", "client_id": "dry-run", "client_secret_env": "REPORTER_ENES_CLIENT_SECRET"}}'
 secretEnv:
+  REPORTER_RUCIO_TOKEN_URL:     { name: testbed-secrets, key: usage-reporter-token-url }
+  REPORTER_RUCIO_CLIENT_ID:     { name: testbed-secrets, key: usage-reporter-client-id }
+  REPORTER_RUCIO_SCOPE:         { name: testbed-secrets, key: usage-reporter-scope }
+  REPORTER_RUCIO_RESOURCE:      { name: testbed-secrets, key: usage-reporter-resource }
   REPORTER_RUCIO_CLIENT_SECRET: { name: testbed-secrets, key: usage-reporter-client-secret }
 extraEnv:
   - name: SSL_CERT_FILE

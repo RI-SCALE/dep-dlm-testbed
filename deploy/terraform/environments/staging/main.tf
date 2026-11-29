@@ -91,9 +91,11 @@ module "secrets" {
   token_mode             = var.token_mode
   storage_ip             = module.validation_storage.external_ip
 
-  rucio_host             = "http://${module.kubernetes.rucio_public_hostname}"
-  scope_profile          = var.scope_profile
-  oidc_expected_audience = var.oidc_expected_audience
+  rucio_host                   = "http://${module.kubernetes.rucio_public_hostname}"
+  scope_profile                = var.scope_profile
+  oidc_expected_audience       = var.oidc_expected_audience
+  reporter_rucio_client_secret = var.reporter_rucio_client_secret
+  reporter_rucio               = var.reporter_rucio
 }
 
 # zone created once, shared

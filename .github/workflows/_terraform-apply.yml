@@ -26,6 +26,8 @@ on:
         required: true
       OIDC_CLIENT_SECRET:
         required: true
+      REPORTER_RUCIO_CLIENT_SECRET:
+        required: false
 
 env:
   TF_IN_AUTOMATION: "true"
@@ -34,6 +36,7 @@ env:
   SCOPE_PROFILE: ${{ inputs.scope_profile }}
   TOKEN_MODE: ${{ inputs.token_mode }}
   OIDC_CLIENT_SECRET: ${{ secrets.OIDC_CLIENT_SECRET }}
+  REPORTER_RUCIO_CLIENT_SECRET: ${{ secrets.REPORTER_RUCIO_CLIENT_SECRET }}
 
 jobs:
   apply:
