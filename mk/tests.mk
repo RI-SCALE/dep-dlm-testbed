@@ -6,7 +6,7 @@
 REPORTER_JOB_PY := import sys, json, datetime; cj = json.load(sys.stdin); \
   job = {"apiVersion": "batch/v1", "kind": "Job", "metadata": {"name": sys.argv[1]}, "spec": cj["spec"]["jobTemplate"]["spec"]}; \
   env = job["spec"]["template"]["spec"]["containers"][0].setdefault("env", []); \
-  env.append({"name": "REPORTER_DAY", "value": datetime.datetime.utcnow().date().isoformat()}); \
+  env.append({"name": "REPORTER_DAY", "value": datetime.datetime.now(datetime.timezone.utc).date().isoformat()}); \
   print(json.dumps(job))
 REPORTER_CHECK_PY := import sys, json; r = [json.loads(l) for l in sys.stdin if l.startswith("{")]; \
   assert any(x["group_id"] == "suc1" and x["value"] > 0 for x in r), "no suc1 usage"; print("✓ suc1 reported")

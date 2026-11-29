@@ -87,14 +87,30 @@ wait_for_vault_ready() {
     || die "vault pod not Ready within ${VAULT_WAIT_TIMEOUT} (label: ${VAULT_POD_LABEL}) — check: kubectl -n ${K8S_NAMESPACE} describe pod -l ${VAULT_POD_LABEL}"
 }
 
-# Renders + applies the one-shot seed Job. Only these seven vars are
+# Renders + applies the one-shot seed Job. Only these vars are
 # substituted — everything else in the template (${CFG}, ${PDIR}, and the
 # container-runtime ${FLOW}/${SCOPE_PROFILE} reads) is left untouched for
 # the container's own shell to evaluate.
 apply_seed_job() {
-  # Usage reporter's Rucio client secret: the profile's (EGI: dedicated
-  # client; LS AAI: the Rucio client's), else the local Keycloak default.
-  local reporter_secret="${REPORTER_RUCIO_CLIENT_SECRET:-${OIDC_CLIENT_SECRET:-usage-reporter-secret}}"
+  # Usage reporter's Rucio OIDC client. local: the in-cluster Keycloak's
+  # usage-reporter client. External profiles: resolved and exported by
+  # mk/config.mk (EGI: dedicated client; LS AAI: the Rucio client).
+  local r_secret r_token_url r_client_id r_scope r_resource
+  if [[ "$SCOPE_PROFILE" == "local" ]]; then
+    r_secret="${REPORTER_RUCIO_CLIENT_SECRET:-usage-reporter-secret}"
+    r_token_url="https://keycloak:8443/realms/rucio/protocol/openid-connect/token"
+    r_client_id="usage-reporter"
+    r_scope="openid offline_access storage.read:/ storage.modify:/"
+    r_resource=""
+  else
+    r_secret="${REPORTER_RUCIO_CLIENT_SECRET:-$OIDC_CLIENT_SECRET}"
+    r_token_url="${REPORTER_RUCIO_TOKEN_URL:-}"
+    r_client_id="${REPORTER_RUCIO_CLIENT_ID:-}"
+    r_scope="${REPORTER_RUCIO_SCOPE:-}"
+    r_resource="${REPORTER_RUCIO_RESOURCE:-}"
+    [[ -n "$r_token_url" && -n "$r_client_id" && -n "$r_scope" ]] \
+      || die "REPORTER_RUCIO_TOKEN_URL/CLIENT_ID/SCOPE not set for SCOPE_PROFILE=${SCOPE_PROFILE} — run via make (mk/config.mk exports them)"
+  fi
   log "Rendering vault-seed-once (FLOW=${FLOW} SCOPE_PROFILE=${SCOPE_PROFILE})"
   kubectl -n "$K8S_NAMESPACE" delete job vault-seed-once --ignore-not-found >/dev/null
 
@@ -105,8 +121,10 @@ apply_seed_job() {
   K8S_NAMESPACE="$K8S_NAMESPACE" FLOW="$FLOW" SCOPE_PROFILE="$SCOPE_PROFILE" \
   REPO_URL="$REPO_URL" REVISION="$REVISION" \
   OIDC_CLIENT_ID="$OIDC_CLIENT_ID" OIDC_CLIENT_SECRET="$OIDC_CLIENT_SECRET" \
-  REPORTER_RUCIO_CLIENT_SECRET="$reporter_secret" \
-    envsubst '${K8S_NAMESPACE} ${FLOW} ${SCOPE_PROFILE} ${REPO_URL} ${REVISION} ${OIDC_CLIENT_ID} ${OIDC_CLIENT_SECRET} ${REPORTER_RUCIO_CLIENT_SECRET}' < "$TMPL" \
+  REPORTER_RUCIO_CLIENT_SECRET="$r_secret" REPORTER_RUCIO_TOKEN_URL="$r_token_url" \
+  REPORTER_RUCIO_CLIENT_ID="$r_client_id" REPORTER_RUCIO_SCOPE="$r_scope" \
+  REPORTER_RUCIO_RESOURCE="$r_resource" \
+    envsubst '${K8S_NAMESPACE} ${FLOW} ${SCOPE_PROFILE} ${REPO_URL} ${REVISION} ${OIDC_CLIENT_ID} ${OIDC_CLIENT_SECRET} ${REPORTER_RUCIO_CLIENT_SECRET} ${REPORTER_RUCIO_TOKEN_URL} ${REPORTER_RUCIO_CLIENT_ID} ${REPORTER_RUCIO_SCOPE} ${REPORTER_RUCIO_RESOURCE}' < "$TMPL" \
     | kubectl -n "$K8S_NAMESPACE" apply -f -
 }
 

@@ -66,7 +66,7 @@ spec:
                 - repoURL: ghcr.io/ri-scale/charts
                   chart: dep-dlm-usage-reporter
                   targetRevision: 0.4.1
-                  helm: { valueFiles: ["$values/deploy/gitops/base/values/usage-reporter.yaml", "$values/deploy/gitops/environments/staging/values/usage-reporter.yaml"] }
+                  helm: { valueFiles: ["$values/deploy/gitops/base/values/usage-reporter.yaml"] }
                 - repoURL: https://github.com/ri-scale/dep-dlm-testbed.git
                   targetRevision: feat/staging-usage-reporter
                   ref: values

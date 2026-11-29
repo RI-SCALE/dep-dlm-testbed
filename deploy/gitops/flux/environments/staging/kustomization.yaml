@@ -25,7 +25,6 @@ configMapGenerator:
   # testbed-certs) stay referenced, crashing the FTS mount.
   - { name: rucio-daemons-overrides-values, namespace: flux-system, files: [ rucio-daemons.yaml=../../../environments/staging/values/rucio-daemons.yaml ] }
   - { name: fts-overrides-values,           namespace: flux-system, files: [ fts.yaml=../../../environments/staging/values/fts.yaml ] }
-  - { name: usage-reporter-overrides-values, namespace: flux-system, files: [ usage-reporter.yaml=../../../environments/staging/values/usage-reporter.yaml ] }
   - { name: observability-overrides-values, namespace: flux-system, files: [ observability.yaml=../../../environments/staging/values/observability.yaml ] }
 generatorOptions:
   disableNameSuffixHash: true
@@ -45,11 +44,6 @@ patches:
       - op: add
         path: /spec/valuesFrom/-
         value: { kind: ConfigMap, name: rucio-daemons-overrides-values, valuesKey: rucio-daemons.yaml }
-  - target: { kind: HelmRelease, name: usage-reporter }
-    patch: |
-      - op: add
-        path: /spec/valuesFrom/-
-        value: { kind: ConfigMap, name: usage-reporter-overrides-values, valuesKey: usage-reporter.yaml }
   - target: { kind: HelmRelease, name: observability }
     patch: |
       - op: add
