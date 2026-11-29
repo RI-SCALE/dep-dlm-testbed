@@ -55,6 +55,9 @@ jobs:
     secrets:
       OIDC_CLIENT_ID: ${{ inputs.scope_profile == 'ls-aai-dev' && secrets.LS_AAI_DEV_OIDC_CLIENT_ID || secrets.EGI_DEV_OIDC_CLIENT_ID }}
       OIDC_CLIENT_SECRET: ${{ inputs.scope_profile == 'ls-aai-dev' && secrets.LS_AAI_DEV_OIDC_CLIENT_SECRET || secrets.EGI_DEV_OIDC_CLIENT_SECRET }}
+      # Written to dep-dlm-staging-secrets (usage-reporter-client-secret).
+      # Empty on ls-aai-dev: mk/config.mk falls back to OIDC_CLIENT_SECRET.
+      REPORTER_RUCIO_CLIENT_SECRET: ${{ inputs.scope_profile == 'egi-dev' && secrets.EGI_DEV_REPORTER_CLIENT_SECRET || '' }}
 
   gitops:
     needs: terraform

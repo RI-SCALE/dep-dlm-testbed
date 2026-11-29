@@ -1,0 +1,8 @@
+# Staging follows the selected scope profile: Terraform writes the reporter's
+# OIDC client (resolved in mk/config.mk) into dep-dlm-staging-secrets. These
+# env entries override the base ConfigMap's local-Keycloak defaults.
+secretEnv:
+  REPORTER_RUCIO_TOKEN_URL: { name: testbed-secrets, key: usage-reporter-token-url }
+  REPORTER_RUCIO_CLIENT_ID: { name: testbed-secrets, key: usage-reporter-client-id }
+  REPORTER_RUCIO_SCOPE:     { name: testbed-secrets, key: usage-reporter-scope }
+  REPORTER_RUCIO_RESOURCE:  { name: testbed-secrets, key: usage-reporter-resource }

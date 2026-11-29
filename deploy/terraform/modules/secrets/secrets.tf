@@ -67,7 +67,12 @@ resource "google_secret_manager_secret_version" "secrets" {
     "valstorage-ip" = var.storage_ip
     # sql_exporter DSNs (design doc 005), read by the observability chart's
     # exporters via exporters.<db>.dsnSecret. Passwords are URL-encoded.
-    "rucio-db-dsn" = "postgres://rucio:${urlencode(var.rucio_db_password)}@${var.rucio_db_host}:5432/rucio?sslmode=disable"
-    "fts-db-dsn"   = "mysql://fts:${urlencode(var.fts_db_password)}@${var.fts_db_host}:3306/fts"
+    "rucio-db-dsn"                 = "postgres://rucio:${urlencode(var.rucio_db_password)}@${var.rucio_db_host}:5432/rucio?sslmode=disable"
+    "fts-db-dsn"                   = "mysql://fts:${urlencode(var.fts_db_password)}@${var.fts_db_host}:3306/fts"
+    "usage-reporter-client-secret" = var.reporter_rucio_client_secret
+    "usage-reporter-token-url"     = var.reporter_rucio.token_url
+    "usage-reporter-client-id"     = var.reporter_rucio.client_id
+    "usage-reporter-scope"         = var.reporter_rucio.scope
+    "usage-reporter-resource"      = var.reporter_rucio.resource
   })
 }

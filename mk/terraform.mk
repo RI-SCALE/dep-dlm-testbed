@@ -39,7 +39,9 @@ TF_VAR_project_id="$$GCP_PROJECT_ID" \
 	TF_VAR_teapot_audiences='$(TEAPOT_AUDIENCES)' \
 	TF_VAR_teapot_extra_subs='$(TEAPOT_EXTRA_SUBS)' \
 	TF_VAR_token_mode="$(TOKEN_MODE)" \
-	TF_VAR_scope_profile="$(SCOPE_PROFILE)"
+	TF_VAR_scope_profile="$(SCOPE_PROFILE)" \
+	TF_VAR_reporter_rucio_client_secret="$(REPORTER_RUCIO_CLIENT_SECRET)" \
+	TF_VAR_reporter_rucio='{"token_url":"$(REPORTER_RUCIO_TOKEN_URL)","client_id":"$(REPORTER_RUCIO_CLIENT_ID)","scope":"$(REPORTER_RUCIO_SCOPE)","resource":"$(REPORTER_RUCIO_RESOURCE)"}'
 endef
 
 # Optional -target for a partial/targeted apply -- e.g. reserving

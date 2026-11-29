@@ -155,6 +155,9 @@ jobs:
       - name: make test-rucio-transfers
         run: make test-rucio-transfers
 
+      - name: make test-usage-reporter
+        run: make test-usage-reporter
+
       - name: make test-public-ri-transfers
         continue-on-error: true   # external endpoints; tighten once stable
         run: make test-public-ri-transfers
