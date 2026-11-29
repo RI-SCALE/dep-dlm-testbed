@@ -21,7 +21,10 @@ resource "google_secret_manager_secret_version" "secrets" {
       bootstrap_userpass_pwd = var.bootstrap_userpass_pwd
       oidc_issuer            = var.oidc_issuer
       oidc_token_strategy    = var.token_mode == "managed" ? "exchange" : "client_credentials"
-      oidc_expected_scope    = var.oidc_expected_scope
+      # EGI Check-in never grants offline_access to client_credentials tokens
+      # (the usage reporter's); configs/rucio/egi-dev/server.*.cfg validate
+      # without it. LS AAI keeps it, as configs/rucio/ls-aai-dev/ does.
+      oidc_expected_scope    = var.scope_profile == "egi-dev" ? join(" ", [for s in split(" ", var.oidc_expected_scope) : s if s != "offline_access"]) : var.oidc_expected_scope
       oidc_expected_audience = var.oidc_expected_audience
     })
     "alembic.ini" = templatefile("${path.module}/templates/alembic.ini.tftpl", {
