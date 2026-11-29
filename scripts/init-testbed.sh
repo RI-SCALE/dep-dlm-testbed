@@ -259,11 +259,14 @@ setup_accounts_and_identities() {
     ra_ok account add --type USER --email dependuser@rucio dependuser
     ra_ok account add --type USER --email modeldeveloper@rucio modeldeveloper
 
-     # usage reporter: service account; the E2E transfer tests run as root,
-    # so root carries the ENES use case in the testbed
+    # usage reporter: service account. The E2E transfers run as root in the
+    # sandbox and as ddmlab in staging (userpass-client.cfg), so both carry
+    # the ENES use case in the testbed.
     ra_ok account add --type SERVICE --email usage-reporter@rucio usage-reporter
-    ra_ok account add-attribute root --key project_id --value RI-SCALE_ENES
-    ra_ok account add-attribute root --key group_id --value suc1
+    for acct in root ddmlab; do
+        ra_ok account add-attribute "$acct" --key project_id --value RI-SCALE_ENES
+        ra_ok account add-attribute "$acct" --key group_id --value suc1
+    done
 
     local grant_mode
     grant_mode=$(_grant_mode_for_profile)
