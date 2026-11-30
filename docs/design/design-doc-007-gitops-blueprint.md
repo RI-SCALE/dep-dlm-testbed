@@ -1,6 +1,6 @@
 # Design-007: GitOps deployment blueprint
 
-- **Status:** Accepted (implemented for sandbox; staging/production authored)
+- **Status:** Accepted (implemented for sandbox and staging; production packaged in dep-dlm-deployment)
 - **Owner:** DEP DLM, RI-SCALE (Marvin Gajek)
 - **Related ADR(s):** —
 
@@ -23,8 +23,10 @@ machinery is wrong outside a testbed:
 ## Goals
 
 - Deploy via GitOps with **either Argo CD or Flux** from one engine-agnostic tree.
-- Lead with **upstream** charts (rucio/helm-charts, Bitnami PostgreSQL) plus thin
-  DEP DLM overlays; keep the umbrella's service composition, not its machinery.
+- Lead with **released** charts (dep-dlm-helm-charts and dep-dlm-usage-reporter
+  on OCI; Rucio from the `RI-SCALE/rucio-helm-charts` fork, pinned by commit) plus
+  thin DEP DLM overlays; keep the umbrella's service composition, not its
+  machinery.
 - **No secrets in git**: internal or external Vault behind one abstraction.
 - **Progressive externalisation**: environments differ in *what is external*,
   not in structure.
@@ -36,7 +38,9 @@ machinery is wrong outside a testbed:
 - Choosing an ingress controller, API gateway or WAF in front of Rucio; a real
   decision that should be made once, not implied here.
 - Observability (see Design-005).
-- Upstreaming the Rucio/FTS patches (longer-term; projected from Vault meanwhile).
+- Upstreaming the Rucio/FTS patches (longer-term; projected from Vault meanwhile)
+  and the Rucio chart changes (carried in the `RI-SCALE/rucio-helm-charts` fork
+  meanwhile).
 
 ## Design
 
@@ -63,7 +67,7 @@ profile be `--flow`/`--scope-profile` flags rather than committed values.
 | `testbed-patches` | projected from Vault as a Secret |
 | `bootstrap-db.py` hook | explicit `run-bootstrap-db.sh` step (see Ordering) |
 | `testbed-configs` + cfg switch | per-component values in `base/values/`, endpoints via Vault |
-| vendored `rucio-daemons` | upstream chart + values; post-render patch only where unavoidable |
+| vendored `rucio-daemons` | `RI-SCALE/rucio-helm-charts` fork pinned by commit + values, until upstream in rucio/helm-charts |
 
 ### Argo CD → Flux mapping
 
@@ -115,7 +119,8 @@ the per-env secrets overlay, so an endpoint change is an overlay edit.
   patches and the Rucio config into native Secrets the charts mount.
 - Sandbox seeds its dev Vault with `seed-vault.sh` (clones the repo at the
   bootstrapped revision, generates runtime certs, `vault kv put`).
-  Staging/production Vaults are seeded out-of-band by an operator.
+  Staging/production Vaults are seeded out-of-band by an operator; GCP staging
+  uses Secret Manager instead, filled by Terraform (`modules/secrets`).
 
 ### Ordering
 
@@ -167,9 +172,10 @@ kubelet mount failure, so the Secret must exist before the Job's pod is created.
 ## Sequencing
 
 1. Sandbox on both engines, validated in CI (done).
-2. Staging/production overlays authored (done); converge once external
-   Vault/DB/IdP exist.
-3. Provision the externals (Terraform; GCP staging in progress).
+2. Staging/production overlays authored and staging converged in CI on GCP
+   (egi-dev/unmanaged/Argo CD, ls-aai-dev/managed/Flux) (done).
+3. Provision the externals with Terraform (GCP staging and the on-prem
+   reference, done).
 4. Ship the runbooks (entry point `deploy/gitops/README.md`):
    1. sandbox quickstart (done);
    2. bring your own IdP;
@@ -194,6 +200,9 @@ kubelet mount failure, so the Secret must exist before the Job's pod is created.
 
   B is the proposed default and A the fallback for partners needing repo-level
   isolation. Either way: one `ClusterSecretStore` per RI, never shared.
+  Resolved towards B: dep-dlm-deployment packages the umbrella chart with
+  `environments/<ri>/<stage>/values.yaml` and promotes validated testbed
+  commits (`make sync`).
 - **Ingress / API gateway** in front of Rucio (WAF, rate limiting, auth
   pre-filtering): open; GCP staging uses the GKE Gateway for now.
 

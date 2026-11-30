@@ -1,23 +1,24 @@
 # DEP DLM — GitOps Deployment
 
 Deploy the DEP DLM data orchestration layer via Argo CD or Flux. Design and
-rationale live in `docs/gitops-blueprint.md`; this is the operational entry point.
+rationale live in [Design-007](../../docs/design/design-doc-007-gitops-blueprint.md);
+this is the operational entry point.
 
 ## Layout
 - `base/` — shared architecture: per-component values
 - `environments/<env>/secrets/` — per-env ClusterSecretStore + `testbed-certs`/
   `testbed-secrets` ExternalSecrets (the only Secrets in any environment)
 - `argocd/` — per-env ApplicationSet + app-of-apps entrypoints (`.../secrets`
-  is the whole synced tree per environment). `rucio-server`/`rucio-daemons`
-  source their chart directly from the `mgajek-cern/helm-charts` fork
-  (`targetRevision: e69bb891a7045d64ec0fb72198ce7e502fed83a3`) rather than from this repo.
-- `flux/` — HelmReleases, sources, ESO, staged entrypoints. Two `GitRepository`
-  sources are used: `flux-system/gitrepository-dep-dlm-testbed.yaml` (this
-  repo, tracks whatever branch is being deployed) and
-  `flux-system/gitrepository-rucio-charts-fork.yaml` (the Rucio chart fork,
-  always pinned to `master`, independent of this repo's branch — see
-  `docs/concepts/gitops-branch-development.md` for why these are kept in
-  separate files).
+  is the whole synced tree per environment). fts, opa, observability and the
+  usage reporter come from OCI (`ghcr.io/ri-scale/charts`);
+  `rucio-server`/`rucio-daemons` from the `RI-SCALE/rucio-helm-charts` fork, pinned
+  to commit `e69bb89` until the changes are upstream in rucio/helm-charts.
+- `flux/` — HelmReleases, sources, ESO, staged entrypoints. Sources:
+  `flux-system/gitrepository-dep-dlm-testbed.yaml` (this repo, tracks whatever
+  branch is being deployed), `flux-system/gitrepository-rucio-charts-fork.yaml`
+  (the Rucio chart fork, pinned to commit `e69bb89`, independent of this repo's
+  branch; see `docs/concepts/gitops-branch-development.md` for why these are
+  kept in separate files) and the OCI HelmRepositories for the released charts.
 
 `testbed-configs`/`testbed-patches`/`testbed-scripts`/`testbed-tests` are
 **not** Kustomize-generated or GitOps-synced — same as Vault seeding and the
@@ -53,8 +54,11 @@ make argocd-install TOKEN_MODE=unmanaged SCOPE_PROFILE=egi-dev
 
 `GITOPS_REVISION`/`GITOPS_REPO_URL` only ever override this repo's own
 source (the app-of-apps root for Argo, the `dep-dlm-testbed` `GitRepository`
-for Flux) — they never affect the `rucio-server`/`rucio-daemons` chart
-sources, which always track the `mgajek-cern/helm-charts` fork's `master`
-branch regardless of which branch of this repo you're deploying.
+for Flux) — they never affect the chart sources, which stay pinned (OCI
+versions, fork commit `e69bb89`) regardless of which branch of this repo
+you're deploying.
 
-Staging/production need external Vault/DB/IdP (see [BACKLOG.md](../../BACKLOG.md)).
+Staging needs external secrets, DB and IdP; on GCP these are provisioned by
+Terraform (`deploy/terraform`) and exercised by the staging workflows.
+Production follows the same shape and is packaged in
+[dep-dlm-deployment](https://github.com/RI-SCALE/dep-dlm-deployment).
