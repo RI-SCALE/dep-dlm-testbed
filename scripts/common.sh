@@ -260,8 +260,8 @@ ensure_helm_chart_deps() {
   fi
 
   _ensure_helm_repo bitnami              https://charts.bitnami.com/bitnami
-  _ensure_helm_repo rucio-server-fork    "git+https://github.com/mgajek-cern/helm-charts.git@charts/rucio-server?ref=e69bb891a7045d64ec0fb72198ce7e502fed83a3"
-  _ensure_helm_repo rucio-daemons-fork   "git+https://github.com/mgajek-cern/helm-charts.git@charts/rucio-daemons?ref=e69bb891a7045d64ec0fb72198ce7e502fed83a3"
+  _ensure_helm_repo rucio-server-fork    "git+https://github.com/RI-SCALE/helm-charts.git@charts/rucio-server?ref=e69bb891a7045d64ec0fb72198ce7e502fed83a3"
+  _ensure_helm_repo rucio-daemons-fork   "git+https://github.com/RI-SCALE/helm-charts.git@charts/rucio-daemons?ref=e69bb891a7045d64ec0fb72198ce7e502fed83a3"
   _ensure_helm_repo prometheus-community https://prometheus-community.github.io/helm-charts
   _ensure_helm_repo grafana              https://grafana.github.io/helm-charts
 
