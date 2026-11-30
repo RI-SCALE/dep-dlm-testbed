@@ -46,5 +46,5 @@ Testbed side:
 ## 5. Research infrastructure adoption
 
 - [x] Third-party copies from public RI holdings (ENES_DKRZ, EBI_BIA_BIOSTUDIES): HTTP-TPC pull into TEAPOT1 and XRD3, as on the CERN RI-SCALE instance (`make test-public-ri-transfers`)
-- [ ] Third-party copies from token-protected RI holdings (EISCAT_WEBDAV, Teapot): clarify the accepted issuer/audience, then the same test with a token-capable source
+- [ ] Third-party copies from token-protected RI storage (e.g. EISCAT WebDAV): clarify the accepted issuer/audience, then an E2E test that uploads its own test file first
 - [ ] Partner integration and operational handover
