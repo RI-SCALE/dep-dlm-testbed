@@ -856,7 +856,9 @@ configure_validation_storage_rses() {
     }
     [ -n "$val_ip" ] || { echo "=== VALIDATION_STORAGE skipped (empty IP) ==="; return 0; }
 
-    local val_hostname="valstorage.dep-dlm-${TF_ENV:-staging}.example.com"
+    local val_hostname
+    val_hostname=$(terraform -chdir="$tf_dir" output -raw validation_storage_hostname 2>/dev/null) || true
+    [ -n "$val_hostname" ] || val_hostname="valstorage.dep-dlm-${TF_ENV:-staging}.example.com"
     echo "=== Configuring external validation-storage RSEs (${val_hostname}) ==="
 
     local resource_param
