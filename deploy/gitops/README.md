@@ -11,7 +11,7 @@ this is the operational entry point.
 - `argocd/` — per-env ApplicationSet + app-of-apps entrypoints (`.../secrets`
   is the whole synced tree per environment). fts, opa, observability and the
   usage reporter come from OCI (`ghcr.io/ri-scale/charts`);
-  `rucio-server`/`rucio-daemons` from the `RI-SCALE/helm-charts` fork, pinned
+  `rucio-server`/`rucio-daemons` from the `RI-SCALE/rucio-helm-charts` fork, pinned
   to commit `e69bb89` until the changes are upstream in rucio/helm-charts.
 - `flux/` — HelmReleases, sources, ESO, staged entrypoints. Sources:
   `flux-system/gitrepository-dep-dlm-testbed.yaml` (this repo, tracks whatever

@@ -24,7 +24,7 @@ machinery is wrong outside a testbed:
 
 - Deploy via GitOps with **either Argo CD or Flux** from one engine-agnostic tree.
 - Lead with **released** charts (dep-dlm-helm-charts and dep-dlm-usage-reporter
-  on OCI; Rucio from the `RI-SCALE/helm-charts` fork, pinned by commit) plus
+  on OCI; Rucio from the `RI-SCALE/rucio-helm-charts` fork, pinned by commit) plus
   thin DEP DLM overlays; keep the umbrella's service composition, not its
   machinery.
 - **No secrets in git**: internal or external Vault behind one abstraction.
@@ -39,7 +39,7 @@ machinery is wrong outside a testbed:
   decision that should be made once, not implied here.
 - Observability (see Design-005).
 - Upstreaming the Rucio/FTS patches (longer-term; projected from Vault meanwhile)
-  and the Rucio chart changes (carried in the `RI-SCALE/helm-charts` fork
+  and the Rucio chart changes (carried in the `RI-SCALE/rucio-helm-charts` fork
   meanwhile).
 
 ## Design
@@ -67,7 +67,7 @@ profile be `--flow`/`--scope-profile` flags rather than committed values.
 | `testbed-patches` | projected from Vault as a Secret |
 | `bootstrap-db.py` hook | explicit `run-bootstrap-db.sh` step (see Ordering) |
 | `testbed-configs` + cfg switch | per-component values in `base/values/`, endpoints via Vault |
-| vendored `rucio-daemons` | `RI-SCALE/helm-charts` fork pinned by commit + values, until upstream in rucio/helm-charts |
+| vendored `rucio-daemons` | `RI-SCALE/rucio-helm-charts` fork pinned by commit + values, until upstream in rucio/helm-charts |
 
 ### Argo CD → Flux mapping
 

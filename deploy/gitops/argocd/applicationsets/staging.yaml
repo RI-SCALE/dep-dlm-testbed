@@ -23,7 +23,7 @@ spec:
           - name: rucio-server
             spec:
               sources:
-                - repoURL: https://github.com/RI-SCALE/helm-charts.git
+                - repoURL: https://github.com/RI-SCALE/rucio-helm-charts.git
                   path: charts/rucio-server
                   targetRevision: e69bb891a7045d64ec0fb72198ce7e502fed83a3
                   helm: { valueFiles: ["$values/deploy/gitops/base/values/rucio-server.yaml"] }
@@ -33,7 +33,7 @@ spec:
           - name: rucio-daemons
             spec:
               sources:
-                - repoURL: https://github.com/RI-SCALE/helm-charts.git
+                - repoURL: https://github.com/RI-SCALE/rucio-helm-charts.git
                   path: charts/rucio-daemons
                   targetRevision: e69bb891a7045d64ec0fb72198ce7e502fed83a3
                   helm: { valueFiles: ["$values/deploy/gitops/base/values/rucio-daemons.yaml", "$values/deploy/gitops/environments/staging/values/rucio-daemons.yaml"] }
