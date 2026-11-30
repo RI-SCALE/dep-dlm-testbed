@@ -19,6 +19,7 @@ for f in sandbox staging production staging_gcp; do python3 "$f.py"; done
 | OPA | in-cluster, Job-ingested | in-cluster, policy bundle | in-cluster, policy bundle | in-cluster, policy bundle |
 | Observability | in-cluster stack (`OBSERVABILITY=1`) | collectors in-cluster, external backend | collectors in-cluster, external backend | Managed Prometheus + Cloud Logging |
 | Scale / ingress | single replica, none | single replica, TLS | scaled, public DNS/TLS | single replica, GKE Gateway |
+| Usage reporter | CronJob, dry-run (Keycloak client) | CronJob, dry-run | CronJob, reports to ARGO | CronJob, dry-run (EGI / LS AAI client) |
 
 Staging and production share one shape on purpose; production only adds scale. Ingress choice, Terraform provisioning and per-RI fan-out are covered in [Design-007: GitOps deployment blueprint](../design/design-doc-007-gitops-blueprint.md)(original
 design).
