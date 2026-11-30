@@ -9,7 +9,7 @@ that path, from validation to adoption.
 - [x] E2E tests: transfers (XRootD, Teapot WebDAV, XRootD→Storm-WebDAV, Copernicus S3), datasets, rule deletion lifecycle via the daemons
 - [x] `DAEMON_MODE` (direct | daemons) on Compose and Kubernetes
 - [x] Identity providers: EGI Check-In Dev and LS AAI (Perun), managed and unmanaged token modes — [runbook 05](docs/runbooks/05-adding-a-new-idp-profile.md)
-- [x] Authorization: Rucio delegates to OPA via the `rucio_opa_v1_policy` package, reusing [opa-policy-package](https://github.com/mgajek-cern/opa-policy-package/tree/main); enabled on sandbox and staging
+- [x] Authorization: Rucio delegates to OPA via the `rucio_opa_v1_policy` package, reusing [rucio-opa-policy-package](https://github.com/RI-SCALE/rucio-opa-policy-package/tree/main); enabled on sandbox and staging
 - [x] Map EGI user entitlements (e.g. `ri-scale-*` groups) to ODRL tiers
 - [x] Map LS AAI user entitlements to ODRL tiers
 - [ ] Storage authorization hardening: Teapot VO mapping via `eduperson_entitlement` as an alternative to file mapping; check whether XRootD SciTokens supports group/entitlement-based authorization
