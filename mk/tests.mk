@@ -11,12 +11,15 @@ REPORTER_JOB_PY := import sys, json, datetime; cj = json.load(sys.stdin); \
 REPORTER_CHECK_PY := import sys, json; r = [json.loads(l) for l in sys.stdin if l.startswith("{")]; \
   assert any(x["group_id"] == "suc1" and x["value"] > 0 for x in r), "no suc1 usage"; print("✓ suc1 reported")
 REPORTER_TRIES ?= 3
+# pytest -k expression for the E2E suites, e.g. a smoke subset from dep-dlm-deployment.
+PYTEST_K ?=
+PYTEST_SELECT = $(if $(PYTEST_K),-k '$(PYTEST_K)')
 
 ## Tests
 
 .PHONY: test-rucio-transfers
-test-rucio-transfers: ## Rucio E2E transfer test
-	@$(EXEC_RUCIO) bash -c "$(TEST_OIDC_ENV) DAEMON_MODE=$(DAEMON_MODE) RUNTIME=$(RUNTIME) K8S_NAMESPACE=$(K8S_NAMESPACE) pytest /tests/test_rucio_transfers.py -v"
+test-rucio-transfers: ## Rucio E2E transfer test (PYTEST_K=<expr> selects a subset)
+	@$(EXEC_RUCIO) bash -c "$(TEST_OIDC_ENV) DAEMON_MODE=$(DAEMON_MODE) RUNTIME=$(RUNTIME) K8S_NAMESPACE=$(K8S_NAMESPACE) pytest /tests/test_rucio_transfers.py $(PYTEST_SELECT) -v"
 
 .PHONY: test-public-ri-transfers
 test-public-ri-transfers: ## Rucio E2E copies from public RI holdings (ENES, EBI) into testbed storage
@@ -33,8 +36,8 @@ test-copernicus-transfers: ## Rucio E2E transfer test with Copernicus data
 		pytest /tests/test_rucio_transfers_with_copernicus.py -v"
 
 .PHONY: test-rucio-deletion
-test-rucio-deletion: ## Rucio E2E deletion test
-	@$(EXEC_RUCIO) bash -c "$(TEST_OIDC_ENV) DAEMON_MODE=$(DAEMON_MODE) RUNTIME=$(RUNTIME) K8S_NAMESPACE=$(K8S_NAMESPACE) pytest /tests/test_rucio_deletion.py -v"
+test-rucio-deletion: ## Rucio E2E deletion test (PYTEST_K=<expr> selects a subset)
+	@$(EXEC_RUCIO) bash -c "$(TEST_OIDC_ENV) DAEMON_MODE=$(DAEMON_MODE) RUNTIME=$(RUNTIME) K8S_NAMESPACE=$(K8S_NAMESPACE) pytest /tests/test_rucio_deletion.py $(PYTEST_SELECT) -v"
 
 .PHONY: probe-teapot
 probe-teapot: ## Teapot WebDAV probe with OIDC tokens

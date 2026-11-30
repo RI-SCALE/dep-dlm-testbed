@@ -172,13 +172,17 @@ Setup
   patches-check        Fail if patched files changed without regenerating diffs
   certs                Generate CA and host certificates
   init                 Init testbed accounts, RSEs, OIDC seed
-  vendor-opa-ri-scale  Re-vendor the opa-ri-scale ODRL evaluator at OPA_RI_SCALE_REF
 
 AuthN / AuthZ
   verify-idp-token     Verify OIDC token flow for SCOPE_PROFILE. Needs OIDC_CLIENT_SECRET.
   check-claims         Decode entitlements/acr claims for every realm user (or USER=<name>)
   ingest-policies      Push authz.rego and data (incl. ODRL policies) into the running OPA (idempotent)
   fetch-odrl-policies  Print the DEP ODRL policies from the WP4 policy repository. Needs ODRL_CLIENT_SECRET.
+  vendor-opa-ri-scale  Re-vendor the opa-ri-scale ODRL evaluator at OPA_RI_SCALE_REF (commit, tag or branch)
+
+Rego
+  test-rego            Rego unit tests (all phases, no stack needed)
+  fmt-rego             Format all Rego files in place (fixes the opa-fmt pre-commit hook)
 
 Lifecycle
   start                Start the stack
@@ -189,6 +193,10 @@ Lifecycle
   ps                   Show running services / pods
   logs                 Tail logs (SERVICES="..." for a subset)
 
+Helm-only
+  helm-lint            Lint the umbrella chart
+  helm-template        Render manifests without installing
+
 GitOps
   argocd-install       Install ArgoCD, bootstrap GITOPS_ENV
   argocd-uninstall     Remove ArgoCD apps and resources
@@ -196,20 +204,16 @@ GitOps
   flux-install         Install Flux, bootstrap GITOPS_ENV
   flux-uninstall       Remove Flux Kustomizations and controllers
 
-Helm-only
-  helm-lint            Lint the umbrella chart
-  helm-template        Render manifests without installing
-
 Observability
   test-observability   Observability smoke test: scrape targets up, Rucio series, rucio-server logs
   obs-open             Open Grafana (k8s: port-forwards Grafana/Prometheus/Loki until Ctrl-C)
   obs-gcm-dashboards   Convert Grafana dashboards to Cloud Monitoring JSON
 
 Tests
-  test-rucio-transfers Rucio E2E transfer test
+  test-rucio-transfers Rucio E2E transfer test (PYTEST_K=<expr> selects a subset)
   test-public-ri-transfers Rucio E2E copies from public RI holdings (ENES, EBI) into testbed storage
   test-copernicus-transfers Rucio E2E transfer test with Copernicus data
-  test-rucio-deletion  Rucio E2E deletion test
+  test-rucio-deletion  Rucio E2E deletion test (PYTEST_K=<expr> selects a subset)
   probe-teapot         Teapot WebDAV probe with OIDC tokens
   probe-xrootd         XRootD probe with SciTokens
   probe-fts-teapot     Minimal FTS-only TPC repro (teapot1->teapot2), bypasses Rucio/conveyor
@@ -220,10 +224,6 @@ Tests
 
 CI
   ci-durations         Compare CI step durations, latest successful runs: BRANCH (current) vs main. WORKFLOW=local.yml. Needs gh.
-
-Rego
-  test-rego            Rego unit tests (all phases, no stack needed)
-  fmt-rego             Format all Rego files in place (fixes the opa-fmt pre-commit hook)
 
 Terraform
   tf-fmt               Format Terraform files
