@@ -1,9 +1,10 @@
 """
-DEP DLM GitOps Deployment View — Sandbox
+DEP DLM Deployment View — Sandbox
 
 Everything in-cluster: bundled IdP (Keycloak), storage (XRootD, StoRM WebDAV),
-Vault and PostgreSQL, OPA with ODRL policies, and with OBSERVABILITY=1
-Prometheus, Loki (fed by Alloy) and Grafana.
+Vault and PostgreSQL, OPA with ODRL policies, the usage reporter (daily
+CronJob, dry-run: reads Rucio, sends nothing to ARGO), and with
+OBSERVABILITY=1 Prometheus, Loki (fed by Alloy) and Grafana.
 
 Edges carry no labels (Graphviz misplaces labels on orthogonal edges):
   solid = request/control, dashed = config (GitOps, secrets),
@@ -13,7 +14,7 @@ Regenerate: python3 sandbox.py  (writes generated/sandbox.png)
 """
 
 from diagrams import Diagram, Cluster, Edge
-from diagrams.k8s.compute import Deployment, Pod
+from diagrams.k8s.compute import Cronjob, Deployment, Pod
 from diagrams.onprem.database import PostgreSQL
 from diagrams.onprem.security import Vault
 from diagrams.onprem.gitops import Argocd
@@ -45,6 +46,7 @@ with Diagram(
         fts = Deployment("FTS3")
         storage = Deployment("XRootD +\nStoRM WebDAV")
         client = Pod("Rucio Client\n(test harness)")
+        usage_reporter = Cronjob("Usage Reporter\n(daily, dry-run)")
 
         with Cluster("Observability (OBSERVABILITY=1)"):
             exporters = Deployment("SQL exporters")
@@ -60,8 +62,12 @@ with Diagram(
         rucio_server >> idp
         rucio_server >> opa
         client >> rucio_server
+        rucio_daemons >> db
         rucio_daemons >> fts
         fts >> storage
+
+        usage_reporter >> rucio_server
+        usage_reporter >> idp
 
         prom >> Edge(style="dotted") >> [rucio_server, rucio_daemons, fts, exporters]
         alloy >> Edge(style="dotted") >> loki

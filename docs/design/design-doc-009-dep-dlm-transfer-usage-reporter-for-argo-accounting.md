@@ -171,7 +171,7 @@ dry_run: true
 | File / component | Change |
 | --- | --- |
 | `dep-dlm-usage-reporter` (new) | Core, ports, adapters, CLI; container image |
-| DEP DLM GitOps | CronJob, nightly shortly after midnight UTC (e.g. 01:00); config as ConfigMap |
+| DEP DLM | CronJob, nightly shortly after midnight UTC (e.g. 01:00); config as ConfigMap |
 | Vault / ExternalSecrets | ARGO client credentials; Rucio reporter credentials |
 | Rucio | Dedicated reporter account with `admin` attribute; `project_id` and `group_id` attributes on every use case account (one account per use case) |
 | ARGO (GRNET) | Provider CERN, 4 installations, metric definition, service client with entitlements |

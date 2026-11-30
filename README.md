@@ -253,7 +253,7 @@ Cleanup
 
 A `vX.Y.Z` tag marks a commit on main that passed CI and both staging runs
 (egi-dev/unmanaged/Argo CD, ls-aai-dev/managed/Flux); the release workflow
-publishes it. dep-dlm-deployment promotes it with `make sync TESTBED=vX.Y.Z`.
+publishes it. [dep-dlm-deployment](https://github.com/RI-SCALE/dep-dlm-deployment) promotes it with `make sync TESTBED=vX.Y.Z`.
 
 ```bash
 git tag -a vX.Y.Z -m "dep-dlm-testbed vX.Y.Z" && git push origin vX.Y.Z

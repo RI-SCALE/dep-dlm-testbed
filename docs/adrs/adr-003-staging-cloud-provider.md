@@ -13,7 +13,7 @@ informed: DEP component owners, partner RIs
 
 ## Context and Problem Statement
 
-Staging and production validation of the DEP DLM GitOps deployment
+Staging and production validation of the DEP DLM deployment
 requires externalized infrastructure the sandbox currently bundles
 in-cluster: a managed Kubernetes cluster, a managed secrets store (in
 place of the sandbox's in-cluster Vault dev instance), and managed
