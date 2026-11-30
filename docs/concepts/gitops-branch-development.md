@@ -21,11 +21,11 @@ to them. Pointing `make argocd-install`/`make flux-install` at your branch via
 nothing to hand-edit.
 
 **Also not a row to touch — ever:** anything sourcing the Rucio chart fork
-(`mgajek-cern/helm-charts.git`), namely:
+(`RI-SCALE/rucio-helm-charts.git`), namely:
 - `deploy/gitops/flux/flux-system/gitrepository-rucio-charts-fork.yaml`
 - the `rucio-server`/`rucio-daemons` chart sources inside
-  `argocd/applicationsets/<env>.yaml` (`repoURL:
-  https://github.com/mgajek-cern/helm-charts.git`, `targetRevision: e69bb891a7045d64ec0fb72198ce7e502fed83a3`)
+  `argocd/applicationsets/<env>.yaml` (`repoURL:https://github.com/RI-SCALE/rucio-helm-charts.git`,
+  `targetRevision: e69bb891a7045d64ec0fb72198ce7e502fed83a3`)
 
 These pin the Rucio chart fork to a commit, independent of
 whatever branch of `dep-dlm-testbed` you're testing. `--revision`/

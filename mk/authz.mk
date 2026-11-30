@@ -6,8 +6,8 @@ ODRL_CLIENT_ID     ?= 39b16c41-267f-46a8-984d-6adea53a7f0b
 ODRL_CLIENT_SECRET ?=
 
 # opa-ri-scale ODRL evaluator, vendored into configs/opa/vendor/ (see VENDORED.md)
-OPA_RI_SCALE_REPO ?= https://github.com/mgajek-cern/opa-ri-scale.git
-OPA_RI_SCALE_REF  ?= vendor-2026-10-08
+OPA_RI_SCALE_REPO ?= https://github.com/RI-SCALE/opa-ri-scale.git
+OPA_RI_SCALE_REF  ?= 47909c2585cc72c3bf6c679224078f446cdfd4e2
 
 ## AuthN / AuthZ
 
@@ -59,9 +59,11 @@ fetch-odrl-policies: ## Print the DEP ODRL policies from the WP4 policy reposito
 	  ./scripts/fetch-odrl-policies.sh
 
 .PHONY: vendor-opa-ri-scale
-vendor-opa-ri-scale: ## Re-vendor the opa-ri-scale ODRL evaluator at OPA_RI_SCALE_REF
+vendor-opa-ri-scale: ## Re-vendor the opa-ri-scale ODRL evaluator at OPA_RI_SCALE_REF (commit, tag or branch)
 	rm -rf /tmp/ors configs/opa/vendor/opa-ri-scale/dep
-	git clone -q --depth 1 --branch $(OPA_RI_SCALE_REF) $(OPA_RI_SCALE_REPO) /tmp/ors
+	git init -q /tmp/ors
+	git -C /tmp/ors fetch -q --depth 1 $(OPA_RI_SCALE_REPO) $(OPA_RI_SCALE_REF)
+	git -C /tmp/ors -c advice.detachedHead=false checkout -q FETCH_HEAD
 	mkdir -p configs/opa/vendor/opa-ri-scale
 	cp -r /tmp/ors/OPA/src/dep configs/opa/vendor/opa-ri-scale/dep
 	rm -f configs/opa/vendor/opa-ri-scale/dep/data.yaml configs/opa/vendor/opa-ri-scale/dep/demo.yaml
