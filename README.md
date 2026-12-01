@@ -42,7 +42,7 @@ Rucio delegates permission checks to OPA, which evaluates `authz.rego` and the D
 
 ```bash
 make test-authz-personas                    # persona tokens against Rucio REST (DIDs, rules, admin action), bundled Keycloak
-make ingest-policies                        # reload policies into a running OPA after editing them
+make reload-policies                        # reassemble the OPA bundle and restart OPA after editing configs/opa
 make check-claims USER=<e.g. depoperator>   # inspect entitlement/acr claims per Keycloak user
 ```
 
@@ -175,9 +175,8 @@ Setup
 AuthN / AuthZ
   verify-idp-token     Verify OIDC token flow for SCOPE_PROFILE. Needs OIDC_CLIENT_SECRET.
   check-claims         Decode entitlements/acr claims for every realm user (or USER=<name>)
-  ingest-policies      Push authz.rego and data (incl. ODRL policies) into the running OPA (idempotent)
+  reload-policies      Reassemble the OPA bundle with configs/opa data and restart OPA (RUNTIME=compose|k8s)
   fetch-odrl-policies  Print the DEP ODRL policies from the WP4 policy repository. Needs ODRL_CLIENT_SECRET.
-  vendor-opa-policy    Unpack authz.rego and the opa-ri-scale evaluator from the rucio-opa-policy-package bundle at OPA_POLICY_VERSION
 
 Lifecycle
   start                Start the stack

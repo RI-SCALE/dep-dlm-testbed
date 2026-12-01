@@ -1,0 +1,7 @@
+{
+  "admin_accounts": ["root", "ddmlab"],
+  "reporter_clients": [
+    {"iss": "https://login.aai.lifescience-ri.eu/oidc/", "sub": "4ff05c0b-1d83-42b7-a00a-8bd162df4165"},
+    {"iss": "https://aai-dev.egi.eu/auth/realms/egi", "sub": "ba1fca56-245f-4f5c-968b-6c73485f5011@egi.eu"}
+  ]
+}

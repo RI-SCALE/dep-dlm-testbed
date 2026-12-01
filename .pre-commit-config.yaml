@@ -1,5 +1,5 @@
 # Vendored code, generated diffs and files mounted over upstream stay byte-for-byte
-exclude: ^(configs/opa/vendor/|diffs/|patches/(rucio|fts|teapot)/[^/]+\.py$)
+exclude: ^(diffs/|patches/(rucio|fts|teapot)/[^/]+\.py$)
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

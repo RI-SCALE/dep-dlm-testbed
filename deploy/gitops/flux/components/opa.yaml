@@ -14,7 +14,7 @@ spec:
   chart:
     spec:
       chart: opa
-      version: "0.1.0"
+      version: "0.2.1"
       sourceRef: { kind: HelmRepository, name: ri-scale-dep-dlm, namespace: flux-system }
   valuesFrom:
     - kind: ConfigMap

@@ -25,9 +25,7 @@ helm-charts/
 │       ├── testbed-patches.yaml         # Python source patches — ConfigMap
 │       ├── testbed-scripts.yaml         # Bootstrap and entrypoint scripts — ConfigMap
 │       ├── testbed-tests.yaml           # E2E test suite — ConfigMap
-│       ├── opa-policies-cm.yaml         # authz.rego and ODRL policies — ConfigMap
-│       ├── opa-evaluator.yaml           # Vendored ODRL evaluator — ConfigMap
-│       ├── opa-ingest-policies-job.yaml # Pushes policies into OPA (hook)
+│       ├── opa-policy-data.yaml         # ODRL and vo.policy data for the OPA bundle — ConfigMap
 │       └── rucio-bootstrap-job.yaml     # Rucio DB bootstrap (hook)
 ├── fts/              # FTS3 server (+ optional ftsdb) — ghcr.io/ri-scale/dep-dlm-containers/fts
 ├── keycloak/         # Keycloak for local OIDC — quay.io/keycloak/keycloak

@@ -20,7 +20,7 @@ flowchart LR
 |---|---|---|
 | ODRL policies | Policies are edited in the repository | JSON in the repository, then `data.dep…` in OPA. **No Rego is generated.** |
 | `dep` Rego ([opa-ri-scale](https://github.com/RI-SCALE/opa-ri-scale) `OPA/src/dep`) | Rarely; it's the evaluator | Parses the ODRL data at query time. Matches action, target, assignee, `acr` and entitlement only. |
-| This package's Rego | Rucio logic changes | Ownership, RSE naming, scheme allowlist, root bootstrap. Not expressible in their ODRL. Today it's ingested by `scripts/ingest_policies.py`, together with `data.vo.*`. |
+| This package's Rego | Rucio logic changes | Ownership, RSE naming, scheme allowlist, root bootstrap. Not expressible in their ODRL. Today it ships in the `rucio-opa-policy-package` bundle; `data.vo.policy` comes from `configs/opa/vo-policy.json` |
 | `system.authz` Rego (opa-ri-scale) | — | OPA's own API needs a bearer token, introspected per call. |
 
 OPA never "understands" ODRL. A fixed Rego evaluator reads the ODRL as data,

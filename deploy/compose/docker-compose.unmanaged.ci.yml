@@ -397,6 +397,45 @@ services:
     volumes:
       - ${TESTBED_HOST_SOURCE}/certs/tls_ca_bundle.pem:/etc/grid-security/certificates/tls_ca_bundle.pem:ro
 
+  opa-bundle:
+    image: ghcr.io/oras-project/oras:v1.2.3
+    environment:
+      - HOME=/tmp
+    volumes:
+      - opa-bundle-pull:/pull
+    command: [pull, "ghcr.io/ri-scale/rucio-opa-policy-package/authz:${OPA_POLICY_VERSION:-v0.2.2}", --output, /pull]
+    restart: "no"
+
+  # Assembles the policy bundle with this testbed's data (Design-010), as the
+  # opa chart's init containers do.
+  opa-init:
+    image: busybox:1.37
+    hostname: opa-init
+    depends_on:
+      opa-bundle:
+        condition: service_completed_successfully
+    volumes:
+      - opa-bundle-pull:/pull:ro
+      - opa-bundle:/bundle
+      - ${TESTBED_HOST_SOURCE}/configs/opa/odrl/data.json:/data/dep.odrl.json:ro
+      - ${TESTBED_HOST_SOURCE}/configs/opa/vo-policy.json:/data/vo.policy.json:ro
+    command:
+      - sh
+      - -ec
+      - |
+        rm -rf /bundle/* /bundle/.manifest
+        f=$$(find /pull -name '*.tar.gz' | head -n 1)
+        [ -n "$$f" ] || { echo "no bundle tarball pulled"; exit 1; }
+        tar -xzf "$$f" -C /bundle
+        chmod -R a+rX /bundle
+        [ -f /bundle/.manifest ] || { echo "bundle has no .manifest"; exit 1; }
+        for src in /data/*.json; do
+          rel=$$(basename "$$src" .json | tr . /)
+          mkdir -p "/bundle/$$rel" && cp "$$src" "/bundle/$$rel/data.json"
+          echo "added $$rel/data.json"
+        done
+    restart: "no"
+
   opa:
     image: openpolicyagent/opa:1.8.0-static
     hostname: opa
@@ -404,30 +443,12 @@ services:
       - "8181:8181"
     networks:
       - dep-dlm-testbed
-    volumes:
-      # Vendored ODRL evaluator, loaded at start-up: its modules call each
-      # other's functions cyclically, which the policy API can't ingest one by one.
-      - ${TESTBED_HOST_SOURCE}/configs/opa/vendor/opa-ri-scale/dep:/policies/dep:ro
-    command: run --server --log-level info --addr=0.0.0.0:8181 --ignore '*_test.rego' /policies/dep
-
-  opa-init:
-    image: python:3.11-slim
-    hostname: opa-init
     depends_on:
-      - opa
-    networks:
-      - dep-dlm-testbed
+      opa-init:
+        condition: service_completed_successfully
     volumes:
-      - ${TESTBED_HOST_SOURCE}/scripts/ingest_policies.py:/app/ingest_policies.py:ro
-      - ${TESTBED_HOST_SOURCE}/configs/opa:/app/opa:ro
-    working_dir: /app
-    command:
-      - sh
-      - -c
-      - |
-        until python -c "import urllib.request; urllib.request.urlopen('http://opa:8181/health')" 2>/dev/null; do sleep 1; done
-        python ingest_policies.py --opa-url http://opa:8181 --opa-dir /app/opa
-    restart: "no"
+      - opa-bundle:/bundle:ro
+    command: run --server --log-level info --addr=0.0.0.0:8181 --bundle /bundle
 
 networks:
   dep-dlm-testbed:
@@ -438,3 +459,5 @@ volumes:
   ftsdb-data:
   teapot1-data:
   teapot2-data:
+  opa-bundle-pull:
+  opa-bundle:

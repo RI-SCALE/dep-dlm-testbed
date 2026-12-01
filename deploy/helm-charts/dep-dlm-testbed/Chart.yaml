@@ -73,7 +73,7 @@ dependencies:
     condition: teapot2.enabled
 
   - name: opa
-    version: "0.1.0"
+    version: "0.2.1"
     repository: "oci://ghcr.io/ri-scale/charts/dep-dlm"
     alias: opa
     condition: opa.enabled

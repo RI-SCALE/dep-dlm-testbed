@@ -1,9 +1,14 @@
 # Design-010: Ship scripts, configs and the OPA policy as versioned artifacts
 
-- **Status:** Proposed
+- **Status:** In progress (steps 1–3 done: policy bundle v0.2.2, opa chart
+  0.2.1, testbed on both)
 - **Owner:** DEP DLM (WP2)
 - **Related ADR(s):** none; dep-dlm-deployment ADR-002 (infrastructure modules
   stay in the testbed) follows the same idea of promoting by pinned versions
+
+Supersedes the policy delivery of
+[Design-004](design-doc-004-direct-opa-integration.md) (`ingest_policies.py`
+pushing into OPA); its Rucio integration stays as described there.
 
 ## Problem
 
@@ -29,20 +34,19 @@ ALLOW=(
   versioned apart from it and mounted into it.
 - The OPA policy (`authz.rego` plus the vendored `opa-ri-scale` library) is
   the counterpart of rucio-opa-policy-package, which builds the input it
-  evaluates, yet lives in a third place and is pushed at runtime by the
-  `opa-init` PostSync hook (`scripts/ingest_policies.py`). After an OPA
-  restart without a sync, Rucio denies everything until the next sync
-  (dep-dlm-deployment README, "Known limitations").
+  evaluates, yet lived in a third place and was pushed at runtime by the
+  `opa-init` hook (`scripts/ingest_policies.py`). After an OPA restart without
+  a sync, Rucio denied everything until the next sync (dep-dlm-deployment
+  README, "Known limitations").
 - Every copy is a chance for drift, and each consumer (testbed Compose,
   testbed k8s, deployment chart) mounts the files its own way.
 
 ## Goals
 
 - Scripts and fixed configs ship inside the images that run them.
-- The OPA policy ships as versioned OCI bundles that OPA loads itself, also
-  after a restart: each building block's entrypoint (WP2's `authz.rego`
-  first) as its own package from rucio-opa-policy-package, and the
-  `opa-ri-scale` library as a separate bundle they share.
+- The OPA policy ships as one versioned, attested bundle from
+  rucio-opa-policy-package, and OPA loads it together with the environment's
+  data at every start, without a REST push.
 - A promotion bumps versions (image tags, bundle version) instead of copying
   files; `sync-from-testbed.sh` keeps only what is still meant to be a file.
 
@@ -51,8 +55,10 @@ ALLOW=(
 - **Patches** (`patches/rucio`, `patches/fts`) stay mounted. They are
   documented and diffed in the testbed (`docs/patches.md`, `make patches`)
   until they land upstream; baking them into images would hide them.
-- **ODRL data** (`configs/opa/odrl/data.json`) stays a file: it is per
-  environment (each RI's policies), not part of a release.
+- **Environment data** stays files: the ODRL policies
+  (`configs/opa/odrl/data.json`, each RI's tiers) and `vo.policy`
+  (`configs/opa/vo-policy.json`: admin accounts, reporter clients, optionally
+  `rucio_target`) differ per environment and are not part of a release.
 - No new repository; no change to the promotion process beyond what is synced.
 
 ## Design
@@ -69,75 +75,73 @@ at build time from a pinned testbed ref (or the files move there, see Open
 questions). The bootstrap Job runs `python3 /opt/dep-dlm/bin/bootstrap-db.py`
 instead of `/scripts/rucio--bootstrap-db.py`.
 
-**2. OPA policy as separate bundles**
+**2. OPA policy bundle (rucio-opa-policy-package, done)**
 
-Entrypoints and library are separate packages, so other building blocks can
-add their own entrypoints with their own rules on the same library:
+One bundle holds the WP2 entrypoint, the library it uses, and owns the path
+of the environment data the entrypoint reads:
 
-| Bundle | Repository | Root | Content |
-|---|---|---|---|
-| `authz` (WP2 entrypoint) | rucio-opa-policy-package | `authz` | `authz.rego` and its unit tests, moved from the testbed |
-| `opa-ri-scale` (library) | rucio-opa-policy-package, vendored from RI-SCALE/opa-ri-scale by commit | `dep` | the ODRL evaluation library (`OPA/src/dep`, without its `data.yaml`/`demo.yaml`) |
-| further entrypoints | their owners (e.g. rucio-opa-policy-package) | own root each | other building blocks' rules |
+| Content | Source | Root |
+|---|---|---|
+| `authz.rego` (`package vo.authz.v1`) | `policy/authz/`, unit tests next to it | `vo/authz` |
+| environment data for `authz.rego` | supplied per environment (section 3) | `vo/policy` |
+| `opa-ri-scale` evaluator (`package dep…`) | `policy/vendor/opa-ri-scale/dep`, vendored from RI-SCALE/opa-ri-scale by commit (`OPA_RI_SCALE_REF`) | `dep` |
 
-RI-SCALE/opa-ri-scale already publishes `ghcr.io/ri-scale/opa-dep`, but
-it is not usable as the library bundle: it is private by intent, it also
-contains the central ODRL policies (fetched at build time) and
-`system/authz` with an introspection client secret, and its `main` tags are
-rebuilt every 12 hours, so a tag does not pin the content. The library is
-therefore vendored by commit, as the testbed does today
-(`mk/authz.mk` `vendor-opa-ri-scale`), and built into a bundle of its own:
+`make bundle` builds it with `opa build` (tests excluded, modules in canonical
+Rego v1 format, paths relative to the bundle root); the release workflow runs
+the Rego tests, attests the bundle and publishes it as the release asset
+`authz-bundle.tar.gz` and as the OCI artifact
+`ghcr.io/ri-scale/rucio-opa-policy-package/authz:<version>` (public). Input
+schema, rules and the tested library release together under the Python
+package's version.
 
-```
-rucio-opa-policy-package/
-  policy/authz/
-    authz.rego
-    authz_test.rego                # unit tests, moved from the testbed
-    .manifest                      # {"roots": ["authz"]}
-  policy/vendor/opa-ri-scale/dep/  # OPA/src/dep at OPA_RI_SCALE_REF, without data.yaml/demo.yaml
-  policy/vendor/opa-ri-scale/.manifest   # {"roots": ["dep"]}
-  Makefile                         # vendor-opa-ri-scale (OPA_RI_SCALE_REF), test-rego
-```
+RI-SCALE/opa-ri-scale's own `ghcr.io/ri-scale/opa-dep` is not usable: it is
+private by intent, contains the central ODRL policies and `system/authz` with
+an introspection client secret, and its `main` tags are rebuilt every 12
+hours, so a tag does not pin the content.
 
-CI (rucio-opa-policy-package): `opa test policy/`, then
-`opa build -b policy/authz/ -o authz.tar.gz` and
-`opa build -b policy/vendor/opa-ri-scale/ -o opa-ri-scale.tar.gz`, pushed on
-tags to `ghcr.io/ri-scale/rucio-opa-policy-package/authz:<version>` and
-`…/opa-ri-scale:<version>` (public; ORAS, as opa-ri-scale does). Both carry
-the Python package's version, so input schema, rules and the tested library
-release together. Further entrypoints reuse the library bundle rather than
-vendoring it again, so roots never overlap.
+One bundle rather than separate `authz` and `opa-ri-scale` bundles, because
+of the ODRL data (next section). A second entrypoint from another building
+block goes into the same package under its own root, or the bundles split
+once the data path moves (Open questions).
 
-OPA config (Compose file, `opa` chart values) loads both; their roots don't
-overlap:
+**3. Environment data: assembled into the bundle at start (done)**
 
-```yaml
-services:
-  ghcr:
-    url: https://ghcr.io
-    type: oci
-bundles:
-  authz:
-    service: ghcr
-    resource: ghcr.io/ri-scale/rucio-opa-policy-package/authz:<version>
-    persist: true
-    polling: { min_delay_seconds: 300, max_delay_seconds: 600 }
-  opa-ri-scale:
-    service: ghcr
-    resource: ghcr.io/ri-scale/rucio-opa-policy-package/opa-ri-scale:<version>
-    persist: true
-    polling: { min_delay_seconds: 300, max_delay_seconds: 600 }
-```
+The evaluator's root package is `dep` itself and it reads the ODRL policies
+from `data.dep.odrl.policies`, inside the `dep` root. OPA lets only the bundle
+that owns a root write below it, so the data can come neither from a separate
+bundle (overlapping roots), nor from a file loaded next to the bundle, nor
+from the REST API: OPA would reject or erase it. The data has to be part of
+the same bundle; the same holds for `vo/policy`.
 
-Both bundles are pinned by the same version (or digest) where OPA is
-configured (testbed, `opa` chart values).
+The `opa` chart (`policyBundle`, `policyData`) assembles it at pod start:
 
-**3. ODRL data**
+1. Init container `pull-bundle` (oras) pulls the release bundle by
+   `policyBundle.digest`, else `policyBundle.version`, into an `emptyDir`.
+2. Init container `assemble-bundle` (busybox) unpacks it, makes it readable
+   for OPA's non-root user (`opa build` writes mode `0600`), and copies each
+   data document from the ConfigMap (`policyData.documents` inline, or
+   `policyData.existingConfigMap`), key `<path with dots>.json` to
+   `<path>/data.json`: `dep.odrl.json` → `dep/odrl/data.json`,
+   `vo.policy.json` → `vo/policy/data.json`.
+3. OPA runs `opa run --server --bundle /bundle`.
 
-Loaded from a mounted file at OPA start (outside the bundle roots), so it
-survives restarts; `opa-init` and `ingest_policies.py` go away once that is
-confirmed (see Open questions). Until then `opa-init` pushes only the ODRL
-data.
+There is no bundle polling; the pinned version in the values is the only
+source. Inline data and the bundle pin roll the pods (`checksum/policy`); an
+existing ConfigMap is not seen by the chart, so the parent rolls the pods
+(`podAnnotations`) or the operator restarts them.
+
+The testbed uses it as follows:
+
+- **k8s**: `opa-policy-data` ConfigMap from `configs/opa/odrl/data.json` and
+  `configs/opa/vo-policy.json` (rendered by `render-testbed-configmaps.sh`),
+  `policyData.existingConfigMap: opa-policy-data`.
+- **Compose**: `opa-bundle` (oras) and `opa-init` (busybox) do the same into
+  a volume; `OPA_POLICY_VERSION` (default in the Compose files) selects the
+  release.
+- **After editing the data**: `make reload-policies` (Compose recreates the
+  three services; k8s re-renders the ConfigMap and restarts OPA).
+
+`opa-init` as a push Job and `ingest_policies.py` are gone.
 
 **4. Sync list afterwards**
 
@@ -146,6 +150,7 @@ ALLOW=(
   patches/rucio
   patches/fts
   configs/opa/odrl
+  configs/opa/vo-policy.json
 )
 ```
 
@@ -153,72 +158,87 @@ ALLOW=(
 
 | File / component | Change |
 |---|---|
+| rucio-opa-policy-package | done: `policy/authz/`, vendored evaluator, `make bundle` (roots `vo/authz`, `vo/policy`, `dep`), attested release (v0.2.2) |
+| dep-dlm-helm-charts: `opa` chart | done (0.2.1): `policyBundle`/`policyData` values, init containers, data ConfigMap, `--bundle /bundle` |
 | dep-dlm-containers: `rucio-server`, `fts` Dockerfiles | add `bootstrap-db.py`, `gfal2_http_plugin.conf`; release |
-| rucio-opa-policy-package | `policy/authz/` with `authz.rego` and its unit tests; `vendor-opa-ri-scale` (moved from the testbed's `mk/authz.mk`); `opa test`; both bundles built and pushed on tags |
-| dep-dlm-helm-charts: `opa` chart | values for `services`/`bundles` config and the ODRL data mount; release |
-| testbed: `deploy/compose/*`, `deploy/k8s` charts/values | drop the script/config/policy mounts; OPA bundle config; pin bundle version |
-| testbed: `mk/authz.mk`, `VENDORED.md` | `vendor-opa-ri-scale` and `OPA_RI_SCALE_REF` move to the policy package; the testbed pins the bundle version |
-| testbed: `configs/opa/authz.rego`, its unit tests, `configs/opa/vendor/`, `scripts/rucio/bootstrap-db.py`, `configs/fts/gfal2_http_plugin.conf` | removed after the artifacts are released |
-| testbed: `scripts/ingest_policies.py`, `opa-init` | ODRL data only, then removed |
+| testbed: `deploy/compose/*` | done: `opa-bundle`, `opa-init` (assemble), `opa --bundle` |
+| testbed: umbrella chart, `deploy/gitops` | done: opa 0.2.1, `policyBundle` v0.2.2, `opa-policy-data` template; `opa-evaluator`, `opa-policies`, `opa-init` Job removed |
+| testbed: `mk/authz.mk`, `scripts/common.sh`, `init-*.sh`, `render-testbed-configmaps.sh`, README, ADR-008 | done: `reload-policies` replaces `ingest-policies`; `vendor-opa-policy` and `ingest_opa_policies` removed |
+| testbed: `configs/opa/authz.rego`, `configs/opa/vendor/`, `scripts/ingest_policies.py` | done: removed; `configs/opa/vo-policy.json` added |
+| testbed: `scripts/rucio/bootstrap-db.py`, `configs/fts/gfal2_http_plugin.conf` | removed once the images carry them |
 | dep-dlm-deployment: `scripts/sync-from-testbed.sh` | reduced `ALLOW` |
-| dep-dlm-deployment: `charts/dep-dlm/templates/jobs.yaml`, `configmaps.yaml` | bootstrap Job runs the baked script; `dep-dlm-scripts` and `opa-policies` ConfigMaps shrink to ODRL data |
+| dep-dlm-deployment: `charts/dep-dlm/templates/jobs.yaml`, `configmaps.yaml`, opa values | bootstrap Job runs the baked script; `opa-init` gone; `dep-dlm-scripts` and `opa-evaluator` go, `opa-policies` becomes the data ConfigMap; `policyBundle` pinned |
 
 ## Fallback / safety behavior
 
-- **A bundle not reachable** (registry down, wrong version): without `authz`
-  OPA has no decision, without `opa-ri-scale` the entrypoint's references are
-  undefined; either way Rucio's `query_opa()` fails closed, denying requests,
-  never allowing wrongly. With `persist: true` a restarted OPA uses the last
-  activated bundles.
-- **Version drift**: both bundles come from one tag of one repository and
-  are tested together; they are pinned by version (optionally by digest),
-  never `latest`; a mismatch elsewhere shows in the testbed's authz suite.
-- **Overlapping roots**: OPA refuses to activate bundles whose roots
-  overlap, so a new entrypoint can't silently shadow `authz` or `dep`.
+- **Bundle not reachable** (registry down, wrong version or digest): the init
+  container fails, the new pod doesn't start and the running ones keep
+  serving; no OPA ever runs without its policy.
+- **Wrong content**: pullable by digest; the release is attested
+  (`gh attestation verify`); the testbed's authz suite runs against the same
+  version before a promotion.
+- **Data malformed or outside the roots**: OPA fails to load the bundle, the
+  pod doesn't become ready (Compose: `opa` exits); Rucio's `query_opa()`
+  fails closed meanwhile.
+- **Data missing**: `authz.rego` falls back to `admin_accounts: ["root"]`, no
+  reporter clients and the default `rucio_target`; tokens without a matching
+  ODRL tier are denied.
+- **Restart**: the init containers reassemble the same bundle, so the former
+  "denies until next sync" limitation is gone.
 - **Partial rollout**: each step keeps the old path working until the next
   one; the deployment changes only after a testbed tag uses all artifacts.
-- **Offline sandbox**: a Compose override can mount `policy/` locally instead
-  of the bundle (`opa run -s /policy`) for development without registry access.
+- **Offline sandbox**: a Compose override mounts a locally built bundle
+  (`make bundle` in the policy package) instead of pulling it.
 
 ## Testing
 
-- rucio-opa-policy-package CI: `opa test policy/` (authz unit tests moved
-  from the testbed, plus the vendored library's tests); a smoke test that
-  loads both built bundles in `opa run` and evaluates a sample input.
-- Testbed CI (Compose and k8s sandbox): the existing authz suite and E2E,
-  now against the bundle and the images.
-- Testbed staging: E2E; plus an OPA restart without a sync, then a request
-  that must still be allowed (covers the current known limitation).
+- rucio-opa-policy-package CI: `opa test` (authz unit tests and the vendored
+  library's tests); a smoke test that loads the built bundle with sample
+  `dep/odrl/data.json` and `vo/policy/data.json` and evaluates a sample input.
+- `opa` chart: `helm lint` and kubeconform with `ci/policy-bundle-values.yaml`;
+  a kind test that the pod becomes ready and answers a sample decision.
+- Testbed, Compose: `make reload-policies` then
+  `curl localhost:8181/v1/data/vo/policy/admin_accounts` returns the
+  configured accounts; the authz suite and E2E.
+- Testbed CI (Compose and k8s sandbox) and staging: authz suite and E2E;
+  plus an OPA restart, then a request that must still be allowed.
 - dep-dlm-deployment: on-prem and GKE reference E2E after the promotion.
 
 ## Sequencing
 
-1. rucio-opa-policy-package: move `authz.rego`, its unit tests and
-   `vendor-opa-ri-scale` (at the testbed's `OPA_RI_SCALE_REF`); CI; release
-   the first `authz` and `opa-ri-scale` bundles.
-2. dep-dlm-helm-charts: `opa` chart config for several bundles and the ODRL
-   mount; release.
-3. dep-dlm-containers: bake `bootstrap-db.py` and `gfal2_http_plugin.conf`; release.
-4. Testbed: switch Compose and k8s to the bundles and images, confirm ODRL
-   data loading, drop the mounts and files; CI and staging green; tag.
-5. dep-dlm-deployment: `make sync` with the reduced list, bump chart and
-   image versions, adapt `jobs.yaml`; reference E2Es; release.
+1. ~~rucio-opa-policy-package: authz, tests, vendored evaluator, CI, attested
+   bundle~~ (v0.2.2, roots `vo/authz`, `vo/policy`, `dep`).
+2. ~~Confirm the data shape~~: `ingest_policies.py` pushed `data.json`
+   unchanged to `dep/odrl` and its hard-coded accounts to `vo/policy`; both
+   go into the bundle as files.
+3. ~~dep-dlm-helm-charts: `opa` chart init containers and data ConfigMap~~
+   (0.2.1); ~~testbed switched to the bundle~~ (Compose and k8s).
+4. dep-dlm-containers: bake `bootstrap-db.py` and `gfal2_http_plugin.conf`;
+   release.
+5. Testbed: switch to the images, drop the remaining script/config mounts; CI
+   and staging green; tag.
+6. dep-dlm-deployment: `make sync` with the reduced list, bump chart and
+   image versions, opa values with `policyBundle` and the data ConfigMap,
+   adapt `jobs.yaml`; reference E2Es; release.
 
 ## Open questions
 
-- **A public library bundle upstream**: if RI-SCALE/opa-ri-scale ever
-  publishes `dep/` alone, public and with immutable tags, the vendored copy
-  can go. Separately, its `opa-dep` bundle embeds the IAM introspection
-  client secret (`system/authz/policy/data.yaml`); raise with its maintainers
-  that it belongs in OPA's configuration instead.
-- **ODRL data at startup**: does OPA keep locally loaded data alongside
-  activated bundles when the roots don't overlap (`odrl` vs `authz`/`dep`)? If
-  not, ODRL data becomes a second, per-environment bundle or stays with
-  `opa-init`.
-- **Does `ingest_policies.py` transform the ODRL data** before pushing it? If
-  so, that step moves into the policy package's build or into OPA.
+- **ODRL data path upstream**: if opa-ri-scale read the policies from outside
+  its package (e.g. `data.odrl.policies`), the ODRL data could be its own
+  bundle or file, and OPA could load the release bundle directly from GHCR
+  with its bundle plugin (polling, `persist`), without the init containers.
+  Raise with its maintainers, together with publishing `dep/` alone, public
+  and with immutable tags, so the vendored copy can go.
+- **Secret in `opa-dep`**: its bundle embeds the IAM introspection client
+  secret (`system/authz/policy/data.yaml`); raise with its maintainers that it
+  belongs in OPA's configuration instead.
+- **Rolling OPA on data changes** with an existing ConfigMap: a checksum
+  annotation from the parent chart, or a reloader; today a restart.
+- **One pin**: the bundle version is set in the Compose files and in the opa
+  values; pin by digest in the values once the deployment uses it.
 - **Source of baked files**: copy from a pinned testbed ref at image build,
   or move the files into dep-dlm-containers? Copying keeps the testbed as the
   single source; moving avoids a cross-repo build input.
 - **Registry access** on partner clusters without egress to ghcr: mirror the
-  bundle, or fall back to a mounted bundle file.
+  bundle, or ship it in a ConfigMap (`binaryData`, it is small) instead of
+  pulling it.
