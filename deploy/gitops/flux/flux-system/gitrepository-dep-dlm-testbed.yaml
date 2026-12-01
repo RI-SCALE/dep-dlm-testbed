@@ -9,4 +9,4 @@ spec:
   interval: 1m
   url: https://github.com/ri-scale/dep-dlm-testbed.git
   ref:
-    branch: refactor/opa-policy-bundle
+    branch: refactor/drop-script-and-config-mounts

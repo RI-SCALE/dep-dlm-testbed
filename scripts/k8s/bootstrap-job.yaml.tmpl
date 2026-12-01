@@ -9,7 +9,7 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: bootstrap
-          image: "ghcr.io/ri-scale/dep-dlm-containers/rucio-server:41.2.1-dep.0.1.0"
+          image: "ghcr.io/ri-scale/dep-dlm-containers/rucio-server:41.2.1-dep.0.2.0"
           imagePullPolicy: IfNotPresent
           command:
             - bash
@@ -30,9 +30,6 @@ spec:
             - { name: secrets, mountPath: /opt/rucio/etc/rucio.cfg,       subPath: server.cfg }
             - { name: secrets, mountPath: /opt/rucio/etc/alembic.ini,     subPath: alembic.ini }
             - { name: secrets, mountPath: /opt/rucio/etc/idpsecrets.json, subPath: idpsecrets.json }
-            - { name: bootstrap, mountPath: /scripts/bootstrap-db.py, subPath: rucio--bootstrap-db.py }
       volumes:
         - name: secrets
           secret: { secretName: testbed-secrets }
-        - name: bootstrap
-          configMap: { name: testbed-scripts, defaultMode: 0755 }

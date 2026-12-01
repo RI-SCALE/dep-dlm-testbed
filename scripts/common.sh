@@ -180,13 +180,7 @@ bootstrap_rucio_db() {
 
   # Waits for testbed-secrets (rucio-cfg's server.cfg/alembic.ini/
   # idpsecrets.json, mounted via subPath — a missing key here is a hard
-  # FailedMount, not a soft runtime failure). testbed-scripts (bootstrap-db.py)
-  # used to need this same wait when it was ESO/Vault-backed, but it's a
-  # plain git-committed ConfigMap now (scripts/kustomization.yaml) —
-  # created synchronously by the same Kustomize apply this function already
-  # waited on via Kustomization/dep-dlm-<env>-core being Ready, no async
-  # ESO sync to race against, so checking it as an ExternalSecret here would
-  # hang forever (that object kind no longer exists for this name).
+  # FailedMount, not a soft runtime failure).
   local secret_names="testbed-secrets"
   for secret_name in $secret_names; do
     log "Waiting for ExternalSecret/${secret_name} to exist in ${APP_NS} (up to ${CORE_WAIT_TIMEOUT})"

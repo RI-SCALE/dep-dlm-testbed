@@ -19,8 +19,7 @@ BOOTSTRAP_JOB_TMPL="${SCRIPT_DIR}/k8s/bootstrap-job.yaml.tmpl"
 # staging/production pass their real Cloud SQL private IP instead.
 DB_HOST="${DB_HOST:-ruciodb}"
 
-# bootstrap-db.py comes from testbed-scripts, rendered from the chart by
-# render-testbed-configmaps.sh for every environment (see common.sh).
+# bootstrap-db.py ships in the rucio-server image (/scripts/bootstrap-db.py)
 
 # Sandbox's ruciodb is a real in-cluster Service — worth waiting for it
 # to exist before applying the Job. staging/production's DB_HOST is a

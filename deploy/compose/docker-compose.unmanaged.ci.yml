@@ -64,7 +64,7 @@ services:
       retries: 20
 
   fts:
-    image: ghcr.io/ri-scale/dep-dlm-containers/fts:3.14.4-dep.0.1.0
+    image: ghcr.io/ri-scale/dep-dlm-containers/fts:3.14.4-dep.0.2.0
     hostname: fts
     environment:
       - REQUESTS_CA_BUNDLE=/etc/pki/tls/certs/ca-bundle.crt
@@ -88,7 +88,6 @@ services:
       - ${TESTBED_HOST_SOURCE}/certs/rucio_ca.pem:/etc/pki/ca-trust/source/anchors/rucio-ca.crt:ro
       - ${TESTBED_HOST_SOURCE}/configs/fts/${CONFIG_PROFILE_DIR}fts3config:/etc/fts3/fts3config:ro
       - ${TESTBED_HOST_SOURCE}/configs/fts/${CONFIG_PROFILE_DIR}unmanaged.fts3restconfig:/etc/fts3/fts3restconfig:ro
-      - ${TESTBED_HOST_SOURCE}/configs/fts/gfal2_http_plugin.conf:/etc/gfal2.d/http_plugin.conf:ro
       - ${TESTBED_HOST_SOURCE}/scripts/fts/docker-entrypoint.sh:/docker-entrypoint.sh:ro
       - ${TESTBED_HOST_SOURCE}/patches/fts/middleware.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/config/middleware.py:ro
       - ${TESTBED_HOST_SOURCE}/patches/fts/openidconnect.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/openidconnect.py:ro
@@ -243,7 +242,7 @@ services:
       retries: 10
 
   rucio-server:
-    image: ghcr.io/ri-scale/dep-dlm-containers/rucio-server:41.2.1-dep.0.1.0
+    image: ghcr.io/ri-scale/dep-dlm-containers/rucio-server:41.2.1-dep.0.2.0
     hostname: rucio-server
     environment:
       - REQUESTS_CA_BUNDLE=/etc/pki/tls/certs/ca-bundle.crt
@@ -269,7 +268,7 @@ services:
       - -c
       - |
         update-ca-trust extract &&
-        python3 /scripts/rucio/bootstrap-db.py &&
+        python3 /scripts/bootstrap-db.py &&
         exec /docker-entrypoint.sh httpd -DFOREGROUND
     volumes:
       - ${TESTBED_HOST_SOURCE}/configs/rucio/${CONFIG_PROFILE_DIR}server.client-credentials.cfg:/opt/rucio/etc/rucio.cfg:ro
@@ -287,7 +286,6 @@ services:
       - ${TESTBED_HOST_SOURCE}/patches/rucio/rse.py:/usr/local/lib/python3.9/site-packages/rucio/core/rse.py:ro
       - ${TESTBED_HOST_SOURCE}/patches/rucio/authentication.py:/usr/local/lib/python3.9/site-packages/rucio/core/authentication.py:ro
       - ${TESTBED_HOST_SOURCE}/patches/rucio/common.py:/usr/local/lib/python3.9/site-packages/rucio/web/rest/flaskapi/v1/common.py:ro
-      - ${TESTBED_HOST_SOURCE}/scripts/rucio/bootstrap-db.py:/scripts/rucio/bootstrap-db.py:ro
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost/ping"]
       interval: 10s
@@ -318,7 +316,7 @@ services:
     command: ["/bin/bash", "-c", "sleep infinity"]
 
   rucio-daemons:
-    image: ghcr.io/ri-scale/dep-dlm-containers/rucio-daemons:41.2.1-dep.0.1.0
+    image: ghcr.io/ri-scale/dep-dlm-containers/rucio-daemons:41.2.1-dep.0.2.0
     hostname: rucio-daemons
     profiles: ["daemons"]
     depends_on:

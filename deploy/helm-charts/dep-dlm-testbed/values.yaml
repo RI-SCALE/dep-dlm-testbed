@@ -88,7 +88,7 @@ ruciodb:
   replicaCount: 1
   image:
     repository: ghcr.io/ri-scale/dep-dlm-containers/rucio-server
-    tag: 41.2.1-dep.0.1.0
+    tag: 41.2.1-dep.0.2.0
     pullPolicy: IfNotPresent
   useSSL: false
   service:
@@ -180,7 +180,7 @@ rucio-daemons:
   fullnameOverride: rucio-daemons
   image:
     repository: ghcr.io/ri-scale/dep-dlm-containers/rucio-daemons
-    tag: 41.2.1-dep.0.1.0
+    tag: 41.2.1-dep.0.2.0
     pullPolicy: IfNotPresent
 
   # Daemon-only settings, merged after server.cfg into each pod's rucio.cfg:
@@ -337,7 +337,7 @@ fts:
   fullnameOverride: fts
   image:
     repository: ghcr.io/ri-scale/dep-dlm-containers/fts
-    tag: 3.14.4-dep.0.1.0
+    tag: 3.14.4-dep.0.2.0
   ftsdb:
     enabled: true
     hostname: ftsdb
@@ -440,11 +440,6 @@ fts:
     # Scripts directory
     - name: scripts
       mountPath: /scripts
-
-    # FTS configs (token-mode conditional for fts3restconfig)
-    - name: configs
-      mountPath: /etc/gfal2.d/http_plugin.conf
-      subPath: gfal2_http_plugin.conf
 
     # Entrypoint
     - name: scripts

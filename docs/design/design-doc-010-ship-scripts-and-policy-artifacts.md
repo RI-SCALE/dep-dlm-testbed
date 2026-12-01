@@ -1,7 +1,7 @@
 # Design-010: Ship scripts, configs and the OPA policy as versioned artifacts
 
-- **Status:** In progress (steps 1–3 done: policy bundle v0.2.2, opa chart
-  0.2.1, testbed on both)
+- **Status:** In progress (steps 1–4 done: policy bundle v0.2.2, opa chart
+  0.2.1, dep-dlm-containers v0.2.0; testbed on all three)
 - **Owner:** DEP DLM (WP2)
 - **Related ADR(s):** none; dep-dlm-deployment ADR-002 (infrastructure modules
   stay in the testbed) follows the same idea of promoting by pinned versions
@@ -43,7 +43,8 @@ ALLOW=(
 
 ## Goals
 
-- Scripts and fixed configs ship inside the images that run them.
+- Scripts and fixed configs ship inside the images that run them, or go
+  when the image's defaults already cover them.
 - The OPA policy ships as one versioned, attested bundle from
   rucio-opa-policy-package, and OPA loads it together with the environment's
   data at every start, without a REST push.
@@ -63,17 +64,18 @@ ALLOW=(
 
 ## Design
 
-**1. Scripts and configs in the images (dep-dlm-containers)**
+**1. Scripts and configs in the images (dep-dlm-containers, done)**
 
-| File | Image | Path in image |
-|---|---|---|
-| `scripts/rucio/bootstrap-db.py` | `rucio-server` | `/opt/dep-dlm/bin/bootstrap-db.py` |
-| `configs/fts/gfal2_http_plugin.conf` | `fts` | `/etc/gfal2.d/http_plugin.conf` (where it is mounted today) |
+| File | Outcome |
+|---|---|
+| `scripts/rucio/bootstrap-db.py` | moved to dep-dlm-containers (`rucio/files/`), installed at `/scripts/bootstrap-db.py` in `rucio-server` and `rucio-daemons` (`41.2.1-dep.0.2.0`) |
+| `configs/fts/gfal2_http_plugin.conf` | removed: it matched the gfal2 defaults shipped in the `fts` image except `LOG_LEVEL` (10 instead of 0), and mounting it replaced the whole file, dropping its `[S3]` and `[GCLOUD]` sections |
 
-The testbed stays the source of these files; dep-dlm-containers copies them
-at build time from a pinned testbed ref (or the files move there, see Open
-questions). The bootstrap Job runs `python3 /opt/dep-dlm/bin/bootstrap-db.py`
-instead of `/scripts/rucio--bootstrap-db.py`.
+The script moved rather than being copied from a pinned testbed ref: it only
+runs inside this image, and a cross-repo build input would add a second pin.
+The bootstrap Job (Compose entrypoint, testbed and deployment Jobs) runs
+`python3 /scripts/bootstrap-db.py`; nothing may mount a volume over
+`/scripts` in those pods, or it hides the baked file.
 
 **2. OPA policy bundle (rucio-opa-policy-package, done)**
 
@@ -160,14 +162,14 @@ ALLOW=(
 |---|---|
 | rucio-opa-policy-package | done: `policy/authz/`, vendored evaluator, `make bundle` (roots `vo/authz`, `vo/policy`, `dep`), attested release (v0.2.2) |
 | dep-dlm-helm-charts: `opa` chart | done (0.2.1): `policyBundle`/`policyData` values, init containers, data ConfigMap, `--bundle /bundle` |
-| dep-dlm-containers: `rucio-server`, `fts` Dockerfiles | add `bootstrap-db.py`, `gfal2_http_plugin.conf`; release |
+| dep-dlm-containers: `rucio` Dockerfile | done (v0.2.0): `bootstrap-db.py` at `/scripts/bootstrap-db.py`; `fts` unchanged |
 | testbed: `deploy/compose/*` | done: `opa-bundle`, `opa-init` (assemble), `opa --bundle` |
 | testbed: umbrella chart, `deploy/gitops` | done: opa 0.2.1, `policyBundle` v0.2.2, `opa-policy-data` template; `opa-evaluator`, `opa-policies`, `opa-init` Job removed |
 | testbed: `mk/authz.mk`, `scripts/common.sh`, `init-*.sh`, `render-testbed-configmaps.sh`, README, ADR-008 | done: `reload-policies` replaces `ingest-policies`; `vendor-opa-policy` and `ingest_opa_policies` removed |
 | testbed: `configs/opa/authz.rego`, `configs/opa/vendor/`, `scripts/ingest_policies.py` | done: removed; `configs/opa/vo-policy.json` added |
-| testbed: `scripts/rucio/bootstrap-db.py`, `configs/fts/gfal2_http_plugin.conf` | removed once the images carry them |
+| testbed: `scripts/rucio/bootstrap-db.py`, `configs/fts/gfal2_http_plugin.conf`, their mounts | removed; images at `-dep.0.2.0`; Compose, `rucio-bootstrap-job.yaml` and `scripts/k8s/bootstrap-job.yaml.tmpl` call `/scripts/bootstrap-db.py` |
 | dep-dlm-deployment: `scripts/sync-from-testbed.sh` | reduced `ALLOW` |
-| dep-dlm-deployment: `charts/dep-dlm/templates/jobs.yaml`, `configmaps.yaml`, opa values | bootstrap Job runs the baked script; `opa-init` gone; `dep-dlm-scripts` and `opa-evaluator` go, `opa-policies` becomes the data ConfigMap; `policyBundle` pinned |
+| dep-dlm-deployment: `charts/dep-dlm/templates/jobs.yaml`, `configmaps.yaml`, values | bootstrap Job runs `/scripts/bootstrap-db.py`; `opa-init` gone; `dep-dlm-scripts` and `opa-evaluator` go, the gfal2 entry leaves `dep-dlm-fts-config`, `opa-policies` becomes the data ConfigMap; images at `-dep.0.2.0`; `policyBundle` pinned |
 
 ## Fallback / safety behavior
 
@@ -213,8 +215,8 @@ ALLOW=(
    go into the bundle as files.
 3. ~~dep-dlm-helm-charts: `opa` chart init containers and data ConfigMap~~
    (0.2.1); ~~testbed switched to the bundle~~ (Compose and k8s).
-4. dep-dlm-containers: bake `bootstrap-db.py` and `gfal2_http_plugin.conf`;
-   release.
+4. ~~dep-dlm-containers: `bootstrap-db.py` in the rucio images~~ (v0.2.0);
+   `gfal2_http_plugin.conf` dropped instead of baked (image defaults).
 5. Testbed: switch to the images, drop the remaining script/config mounts; CI
    and staging green; tag.
 6. dep-dlm-deployment: `make sync` with the reduced list, bump chart and
@@ -236,9 +238,6 @@ ALLOW=(
   annotation from the parent chart, or a reloader; today a restart.
 - **One pin**: the bundle version is set in the Compose files and in the opa
   values; pin by digest in the values once the deployment uses it.
-- **Source of baked files**: copy from a pinned testbed ref at image build,
-  or move the files into dep-dlm-containers? Copying keeps the testbed as the
-  single source; moving avoids a cross-repo build input.
 - **Registry access** on partner clusters without egress to ghcr: mirror the
   bundle, or ship it in a ConfigMap (`binaryData`, it is small) instead of
   pulling it.
