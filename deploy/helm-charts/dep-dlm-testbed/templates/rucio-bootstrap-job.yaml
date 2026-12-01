@@ -54,8 +54,6 @@ spec:
             - name: rucio-cfg
               mountPath: /opt/rucio/etc/idpsecrets.json
               subPath: idpsecrets.json
-            - name: bootstrap
-              mountPath: /scripts
       volumes:
         - name: rucio-cfg
           secret:
