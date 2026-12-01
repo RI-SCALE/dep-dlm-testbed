@@ -41,7 +41,6 @@ make stop                   # stop and remove volumes / PVCs
 Rucio delegates permission checks to OPA, which evaluates `authz.rego` and the DEP ODRL policies against the token's entitlement claims.
 
 ```bash
-make test-rego                              # rego unit tests, no stack needed
 make test-authz-personas                    # persona tokens against Rucio REST (DIDs, rules, admin action), bundled Keycloak
 make ingest-policies                        # reload policies into a running OPA after editing them
 make check-claims USER=<e.g. depoperator>   # inspect entitlement/acr claims per Keycloak user
@@ -178,11 +177,7 @@ AuthN / AuthZ
   check-claims         Decode entitlements/acr claims for every realm user (or USER=<name>)
   ingest-policies      Push authz.rego and data (incl. ODRL policies) into the running OPA (idempotent)
   fetch-odrl-policies  Print the DEP ODRL policies from the WP4 policy repository. Needs ODRL_CLIENT_SECRET.
-  vendor-opa-ri-scale  Re-vendor the opa-ri-scale ODRL evaluator at OPA_RI_SCALE_REF (commit, tag or branch)
-
-Rego
-  test-rego            Rego unit tests (all phases, no stack needed)
-  fmt-rego             Format all Rego files in place (fixes the opa-fmt pre-commit hook)
+  vendor-opa-policy    Unpack authz.rego and the opa-ri-scale evaluator from the rucio-opa-policy-package bundle at OPA_POLICY_VERSION
 
 Lifecycle
   start                Start the stack
