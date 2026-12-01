@@ -92,56 +92,29 @@ jobs:
       - name: Generate certificates (pass 1, no external SAN)
         run: make certs
 
-      # ── self-heal: import the static IP if a prior run created it in
-      #    GCP but didn't get to record it in Terraform state (e.g. a
-      #    cancelled/failed job between resource creation and state
-      #    write) — without this, every subsequent run 409s forever.
-      - name: Import validation-storage IP if orphaned
+      # ── self-heal: import resources a prior run created in GCP without
+      #    recording them in the state (a cancelled/failed job, or a Cloud
+      #    SQL create that timed out client-side, e.g. googleapi 409 after a
+      #    successful async create) — without this, every subsequent run
+      #    409s forever. Needs certs/ (pass 1) like every terraform call.
+      - name: Import resources created outside the state
         run: |
-          ADDR_NAME="dep-dlm-${{ inputs.tf_env }}-validation-storage-ip"
-          if terraform -chdir=deploy/terraform/environments/${{ inputs.tf_env }} state list \
-              | grep -qx 'module.validation_storage.google_compute_address.this'; then
-            echo "Already tracked in state — nothing to do."
-            exit 0
-          fi
-          if gcloud compute addresses describe "$ADDR_NAME" \
-              --region="${{ vars.GCP_REGION }}" \
-              --project="${{ vars.GCP_PROJECT_ID }}" >/dev/null 2>&1; then
-            echo "Address exists in GCP but not in state — importing."
-            make tf-import \
-              RESOURCE=module.validation_storage.google_compute_address.this \
-              ID="projects/${{ vars.GCP_PROJECT_ID }}/regions/${{ vars.GCP_REGION }}/addresses/$ADDR_NAME"
-          else
-            echo "Address doesn't exist yet — normal first-run case, tf-apply will create it."
-          fi
-
-      # ── self-heal: import Cloud SQL instances if a prior run created
-      #    them in GCP but didn't get to record them in Terraform state
-      #    (e.g. a cancelled/failed job, or a client-side wait-timeout
-      #    like googleapi 409 after a successful async create) — without
-      #    this, every subsequent run 409s forever, same failure mode
-      #    the validation-storage IP import above already guards against.
-      - name: Import Cloud SQL instances if orphaned
-        run: |
-          import_if_orphaned() {
-            local state_addr="$1" instance_name="$2"
-            if terraform -chdir=deploy/terraform/environments/${{ inputs.tf_env }} state list \
-                | grep -qx "$state_addr"; then
-              echo "$state_addr already tracked in state — nothing to do."
-              return 0
-            fi
-            if gcloud sql instances describe "$instance_name" \
-                --project="${{ vars.GCP_PROJECT_ID }}" >/dev/null 2>&1; then
-              echo "$instance_name exists in GCP but not in state — importing."
-              make tf-import \
-                RESOURCE="$state_addr" \
-                ID="${{ vars.GCP_PROJECT_ID }}/$instance_name"
-            else
-              echo "$instance_name doesn't exist yet — normal first-run case, tf-apply will create it."
-            fi
+          N="dep-dlm-${{ inputs.tf_env }}"
+          state=$(terraform -chdir=deploy/terraform/environments/${{ inputs.tf_env }} state list 2>/dev/null || true)
+          import() {   # <address> <id> <exists-command...>
+            local addr=$1 id=$2; shift 2
+            if grep -qx "$addr" <<<"$state"; then echo "$addr already tracked in state — nothing to do."; return 0; fi
+            if ! "$@" >/dev/null 2>&1; then echo "$addr doesn't exist yet — tf-apply will create it."; return 0; fi
+            echo "$addr exists in GCP but not in state — importing."
+            make tf-import RESOURCE="$addr" ID="$id"
           }
-          import_if_orphaned module.rucio_database.google_sql_database_instance.this "dep-dlm-${{ inputs.tf_env }}-pg"
-          import_if_orphaned module.fts_database.google_sql_database_instance.this "dep-dlm-${{ inputs.tf_env }}-mysql"
+          import module.validation_storage.google_compute_address.this \
+            "projects/$GCP_PROJECT_ID/regions/$GCP_REGION/addresses/$N-validation-storage-ip" \
+            gcloud compute addresses describe "$N-validation-storage-ip" --region "$GCP_REGION" --project "$GCP_PROJECT_ID"
+          import module.rucio_database.google_sql_database_instance.this "$GCP_PROJECT_ID/$N-pg" \
+            gcloud sql instances describe "$N-pg" --project "$GCP_PROJECT_ID"
+          import module.fts_database.google_sql_database_instance.this "$GCP_PROJECT_ID/$N-mysql" \
+            gcloud sql instances describe "$N-mysql" --project "$GCP_PROJECT_ID"
 
       # ── reserve validation-storage's static IP ────────────────────────
       # validation-storage's xrd3/xrd4/teapot1/teapot2 certs need the VM's
