@@ -1013,22 +1013,8 @@ opa:
   enabled: true
   service:
     port: 8181
-  initJob:
-    image:
-      repository: python
-      tag: "3.11-slim"
-    hookWeight: "3"   # before rucio-bootstrap-db (weight "5")
-  extraArgs:
-    - --ignore=..*
-    - /policies/dep
-  volumes:
-    - name: evaluator
-      configMap:
-        name: opa-evaluator
-  volumeMounts:
-    - name: evaluator
-      mountPath: /policies/dep
-      readOnly: true
+  policyBundle: { enabled: true, version: v0.2.2 }
+  policyData:   { existingConfigMap: opa-policy-data }
 
 # Observability (design-doc-005): exporters, alert rules, dashboard.
 # Includes kube-prometheus-stack, Loki and Alloy (same values as deploy/gitops/base/values).

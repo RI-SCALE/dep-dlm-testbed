@@ -31,7 +31,7 @@ dependencies:
   version: 0.1.0
 - name: opa
   repository: oci://ghcr.io/ri-scale/charts/dep-dlm
-  version: 0.1.0
+  version: 0.2.1
 - name: observability
   repository: oci://ghcr.io/ri-scale/charts/dep-dlm
   version: 0.1.0
@@ -47,5 +47,5 @@ dependencies:
 - name: dep-dlm-usage-reporter
   repository: oci://ghcr.io/ri-scale/charts
   version: 0.4.1
-digest: sha256:8da3b40feb77613f9954485cb65e3e2446b9337756ed75d6f722e1ae93c4a5ac
-generated: "2026-11-30T10:40:21.492393544Z"
+digest: sha256:35d499e623408addc7221dd5614db9eda034c52f7d5f980b12ddd2e230e43d7f
+generated: "2026-12-01T15:26:32.069438+01:00"

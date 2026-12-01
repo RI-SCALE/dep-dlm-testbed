@@ -1,15 +1,13 @@
-# AuthN/AuthZ: IdP tokens, OPA policies, ODRL, Rego.
+# AuthN/AuthZ: IdP tokens, OPA policies, ODRL.
 # Included from the Makefile after mk/config.mk.
+#
+# The OPA policy bundle version is pinned in the Compose files
+# (OPA_POLICY_VERSION, overridable from the environment) and in the opa
+# values (policyBundle.version) for k8s (Design-010).
 
 # WP4 ODRL policy repository — read-only client (client_credentials, policies:read)
 ODRL_CLIENT_ID     ?= 39b16c41-267f-46a8-984d-6adea53a7f0b
 ODRL_CLIENT_SECRET ?=
-
-# Rucio authz policy and the opa-ri-scale evaluator, from a rucio-opa-policy-package
-# release bundle (tested and attested there; don't edit here). Interim until
-# OPA loads the bundle itself (Design-010).
-OPA_POLICY_VERSION ?= v0.2.1
-OPA_POLICY_BUNDLE  := https://github.com/RI-SCALE/rucio-opa-policy-package/releases/download/$(OPA_POLICY_VERSION)/authz-bundle.tar.gz
 
 ## AuthN / AuthZ
 
@@ -41,16 +39,15 @@ else
 	python3 scripts/check_user_claims.py --keycloak-url http://localhost:18080 $(if $(USER),--user $(USER))
 endif
 
-.PHONY: ingest-policies
-ingest-policies: ## Push authz.rego and data (incl. ODRL policies) into the running OPA (idempotent)
-ifeq ($(RUNTIME),compose)
-	python3 scripts/ingest_policies.py --opa-url http://localhost:8181 --opa-dir configs/opa
+.PHONY: reload-policies
+reload-policies: ## Reassemble the OPA bundle with configs/opa data and restart OPA (RUNTIME=compose|k8s)
+ifeq ($(RUNTIME),k8s)
+	K8S_NAMESPACE=$(K8S_NAMESPACE) SCOPE_PROFILE=$(SCOPE_PROFILE) TOKEN_MODE=$(TOKEN_MODE) \
+	  scripts/render-testbed-configmaps.sh
+	$(KUBECTL) rollout restart deploy/opa
+	$(KUBECTL) rollout status deploy/opa --timeout=180s
 else
-	@$(KUBECTL) port-forward svc/opa 18181:8181 >/dev/null 2>&1 & \
-	PF_PID=$$!; \
-	trap "kill $$PF_PID 2>/dev/null" EXIT; \
-	sleep 2; \
-	python3 scripts/ingest_policies.py --opa-url http://localhost:18181 --opa-dir configs/opa
+	$(COMPOSE) up -d --force-recreate opa-bundle opa-init opa
 endif
 
 .PHONY: fetch-odrl-policies
@@ -59,18 +56,3 @@ fetch-odrl-policies: ## Print the DEP ODRL policies from the WP4 policy reposito
 	  { echo "ERROR: ODRL_CLIENT_SECRET must be set (EGI Check-in dev client with policies:read)"; exit 1; }
 	@ODRL_CLIENT_ID='$(ODRL_CLIENT_ID)' ODRL_CLIENT_SECRET='$(ODRL_CLIENT_SECRET)' \
 	  ./scripts/fetch-odrl-policies.sh
-
-.PHONY: vendor-opa-policy
-vendor-opa-policy: ## Unpack authz.rego and the opa-ri-scale evaluator from the rucio-opa-policy-package bundle at OPA_POLICY_VERSION
-	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
-	curl -fsSL -o "$$tmp"/bundle.tar.gz $(OPA_POLICY_BUNDLE); \
-	if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then \
-	  gh attestation verify "$$tmp"/bundle.tar.gz --repo RI-SCALE/rucio-opa-policy-package >/dev/null \
-	    && echo "  ✓ bundle attestation verified"; \
-	else echo "  (gh not logged in: attestation not verified)"; fi; \
-	mkdir "$$tmp"/b; tar -xzf "$$tmp"/bundle.tar.gz -C "$$tmp"/b 2>/dev/null; \
-	[ -f "$$tmp"/b/authz.rego ] && [ -d "$$tmp"/b/dep ] || \
-	  { echo "ERROR: authz.rego or dep/ missing in the $(OPA_POLICY_VERSION) bundle"; exit 1; }; \
-	rm -rf configs/opa/authz.rego configs/opa/vendor; mkdir -p configs/opa/vendor/opa-ri-scale; \
-	cp "$$tmp"/b/authz.rego configs/opa/; \
-	cp -r "$$tmp"/b/dep configs/opa/vendor/opa-ri-scale/dep

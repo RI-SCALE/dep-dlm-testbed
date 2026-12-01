@@ -1,0 +1,15 @@
+{{- if .Values.opa.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opa-policy-data
+  labels:
+    app.kubernetes.io/name: dep-dlm-testbed
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+data:
+  dep.odrl.json: |-
+{{ .Files.Get "files/configs/opa/odrl/data.json" | indent 4 }}
+  vo.policy.json: |-
+{{ .Files.Get "files/configs/opa/vo-policy.json" | indent 4 }}
+{{- end }}
