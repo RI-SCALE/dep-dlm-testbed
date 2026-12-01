@@ -129,8 +129,10 @@ everywhere.
 
 ## Evidence / Links
 
-* `configs/opa/authz.rego`, `authz_test.rego`
+* `configs/opa/authz.rego` and `configs/opa/vendor/opa-ri-scale/`: copies from
+  rucio-opa-policy-package (`make vendor-opa-policy`)
 * `configs/opa/odrl/data.json`: tier policy
-* `configs/opa/vendor/opa-ri-scale/VENDORED.md`: ODRL evaluator
 * `scripts/ingest_policies.py`
-* [rucio-opa-policy-package](https://github.com/RI-SCALE/rucio-opa-policy-package) (unit and OPA contract tests), installed from its release wheel in `deploy/compose/Dockerfile.rucio`
+* [rucio-opa-policy-package](https://github.com/RI-SCALE/rucio-opa-policy-package): the policy package
+  (unit and OPA contract tests), installed from its release wheel in `deploy/compose/Dockerfile.rucio`,
+  and `policy/authz/` with `authz.rego` and its unit tests

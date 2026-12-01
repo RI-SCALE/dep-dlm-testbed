@@ -5,9 +5,11 @@
 ODRL_CLIENT_ID     ?= 39b16c41-267f-46a8-984d-6adea53a7f0b
 ODRL_CLIENT_SECRET ?=
 
-# opa-ri-scale ODRL evaluator, vendored into configs/opa/vendor/ (see VENDORED.md)
-OPA_RI_SCALE_REPO ?= https://github.com/RI-SCALE/opa-ri-scale.git
-OPA_RI_SCALE_REF  ?= 47909c2585cc72c3bf6c679224078f446cdfd4e2
+# Rucio authz policy and the opa-ri-scale evaluator, from a rucio-opa-policy-package
+# release bundle (tested and attested there; don't edit here). Interim until
+# OPA loads the bundle itself (Design-010).
+OPA_POLICY_VERSION ?= v0.2.1
+OPA_POLICY_BUNDLE  := https://github.com/RI-SCALE/rucio-opa-policy-package/releases/download/$(OPA_POLICY_VERSION)/authz-bundle.tar.gz
 
 ## AuthN / AuthZ
 
@@ -58,26 +60,17 @@ fetch-odrl-policies: ## Print the DEP ODRL policies from the WP4 policy reposito
 	@ODRL_CLIENT_ID='$(ODRL_CLIENT_ID)' ODRL_CLIENT_SECRET='$(ODRL_CLIENT_SECRET)' \
 	  ./scripts/fetch-odrl-policies.sh
 
-.PHONY: vendor-opa-ri-scale
-vendor-opa-ri-scale: ## Re-vendor the opa-ri-scale ODRL evaluator at OPA_RI_SCALE_REF (commit, tag or branch)
-	rm -rf /tmp/ors configs/opa/vendor/opa-ri-scale/dep
-	git init -q /tmp/ors
-	git -C /tmp/ors fetch -q --depth 1 $(OPA_RI_SCALE_REPO) $(OPA_RI_SCALE_REF)
-	git -C /tmp/ors -c advice.detachedHead=false checkout -q FETCH_HEAD
-	mkdir -p configs/opa/vendor/opa-ri-scale
-	cp -r /tmp/ors/OPA/src/dep configs/opa/vendor/opa-ri-scale/dep
-	rm -f configs/opa/vendor/opa-ri-scale/dep/data.yaml configs/opa/vendor/opa-ri-scale/dep/demo.yaml
-	opa test configs/opa -v
-
-## Rego
-
-.PHONY: test-rego
-test-rego: ## Rego unit tests (all phases, no stack needed)
-	@command -v opa >/dev/null || { echo "opa not on PATH — see https://www.openpolicyagent.org/docs#1-download-opa"; exit 1; }
-	opa test configs/opa -v
-
-.PHONY: fmt-rego
-fmt-rego: ## Format all Rego files in place (fixes the opa-fmt pre-commit hook)
-	@command -v opa >/dev/null || { echo "opa not on PATH — see https://www.openpolicyagent.org/docs#1-download-opa"; exit 1; }
-	opa fmt -w $$(find configs/opa -name '*.rego' -not -path '*/vendor/*')
-	opa check --strict configs/opa
+.PHONY: vendor-opa-policy
+vendor-opa-policy: ## Unpack authz.rego and the opa-ri-scale evaluator from the rucio-opa-policy-package bundle at OPA_POLICY_VERSION
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	curl -fsSL -o "$$tmp"/bundle.tar.gz $(OPA_POLICY_BUNDLE); \
+	if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then \
+	  gh attestation verify "$$tmp"/bundle.tar.gz --repo RI-SCALE/rucio-opa-policy-package >/dev/null \
+	    && echo "  ✓ bundle attestation verified"; \
+	else echo "  (gh not logged in: attestation not verified)"; fi; \
+	mkdir "$$tmp"/b; tar -xzf "$$tmp"/bundle.tar.gz -C "$$tmp"/b 2>/dev/null; \
+	[ -f "$$tmp"/b/authz.rego ] && [ -d "$$tmp"/b/dep ] || \
+	  { echo "ERROR: authz.rego or dep/ missing in the $(OPA_POLICY_VERSION) bundle"; exit 1; }; \
+	rm -rf configs/opa/authz.rego configs/opa/vendor; mkdir -p configs/opa/vendor/opa-ri-scale; \
+	cp "$$tmp"/b/authz.rego configs/opa/; \
+	cp -r "$$tmp"/b/dep configs/opa/vendor/opa-ri-scale/dep
