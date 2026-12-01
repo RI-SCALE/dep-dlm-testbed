@@ -1,7 +1,7 @@
 fullnameOverride: fts
 image:
   repository: ghcr.io/ri-scale/dep-dlm-containers/fts
-  tag: 3.14.4-dep.0.1.0
+  tag: 3.14.4-dep.0.2.0
 ftsdb:
   enabled: true
   hostname: ftsdb
@@ -46,7 +46,6 @@ volumeMounts:
   - { name: certs, mountPath: /etc/pki/ca-trust/source/anchors/rucio-ca.crt, subPath: rucio_ca.pem }
   - { name: secrets, mountPath: /etc/fts3/fts3config, subPath: fts3config }
   - { name: secrets, mountPath: /etc/fts3/fts3restconfig, subPath: fts3restconfig }
-  - { name: configs, mountPath: /etc/gfal2.d/http_plugin.conf, subPath: gfal2_http_plugin.conf }
   - { name: patches, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/config/middleware.py, subPath: fts--middleware.py }
   - { name: patches, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/openidconnect.py, subPath: fts--openidconnect.py }
   - { name: patches, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/JobBuilder.py,     subPath: fts--JobBuilder.py }

@@ -40,7 +40,7 @@ spec:
                 echo "  [$i] waiting for ${DB_HOST}..."
                 sleep 5
               done
-              python3 /scripts/rucio--bootstrap-db.py
+              python3 /scripts/bootstrap-db.py
           env:
             - name: DB_HOST
               value: ruciodb
@@ -54,14 +54,8 @@ spec:
             - name: rucio-cfg
               mountPath: /opt/rucio/etc/idpsecrets.json
               subPath: idpsecrets.json
-            - name: bootstrap
-              mountPath: /scripts
       volumes:
         - name: rucio-cfg
           secret:
             secretName: testbed-secrets
-        - name: bootstrap
-          configMap:
-            name: testbed-scripts
-            defaultMode: 0755
 {{- end }}

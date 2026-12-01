@@ -23,7 +23,7 @@ was genuinely non-sensitive; a few files weren't.
 | `userpass-client.cfg` | `testbed-secrets` (Secret) | Contains a literal password |
 | `fts3config` | `testbed-secrets` (Secret) | Embeds `fts_db_password` in staging/production; kept Secret everywhere for coherence rather than varying by environment |
 | `fts3restconfig` | `testbed-configs` (ConfigMap) | No credentials. `managed`/`unmanaged` variant resolved once at generation time into a single `fts3restconfig` key — no runtime selection in any consumer |
-| `gfal2_http_plugin.conf`, `authdb`, `scitokens.conf`, `xrdrucio-scitokens.cfg` | `testbed-configs` (ConfigMap) | No credentials |
+| `authdb`, `scitokens.conf`, `xrdrucio-scitokens.cfg` | `testbed-configs` (ConfigMap) | No credentials |
 | `application.yml`, `config.ini`, `data.properties`, `logback.xml`, `user-mapping.csv` | `testbed-configs` (ConfigMap) | No credentials; `user-mapping.csv` is pseudonymous subject IDs, not secrets |
 | Python source patches | `testbed-patches` (ConfigMap) | Not in original scope — reclassified once `rucio-server`/`rucio-daemons` gained ConfigMap-mount support (see Generation mechanism) |
 | Bootstrap/entrypoint scripts | `testbed-scripts` (ConfigMap) | Same reasoning as patches |

@@ -1,7 +1,7 @@
 fullnameOverride: rucio-daemons
 image:
   repository: ghcr.io/ri-scale/dep-dlm-containers/rucio-daemons
-  tag: 41.2.1-dep.0.1.0
+  tag: 41.2.1-dep.0.2.0
   pullPolicy: IfNotPresent
 useDeprecatedImplicitSecrets: false
 

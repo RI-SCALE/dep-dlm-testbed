@@ -17,9 +17,6 @@
     fts--docker-entrypoint.sh    → fts entrypoint
     xrootd--docker-entrypoint.sh → xrd3/xrd4 entrypoint (same volume,
       mounted twice under two different Application names)
-    rucio--bootstrap-db.py       → rucio-bootstrap-db Job (see
-      rucio-bootstrap-job.yaml — its hardcoded `python3 /scripts/...`
-      command path must match this key exactly)
 */}}
 apiVersion: v1
 kind: ConfigMap
