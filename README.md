@@ -1,6 +1,7 @@
 # dep-dlm-testbed
 
-Experimental validation environment for the DEP DLM architecture: Rucio, FTS3, XRootD, Teapot WebDAV, Keycloak and OPA, validating OIDC token orchestration, TPC transfers and rule lifecycles end to end. Validated patterns are promoted into production-focused repositories.
+Experimental validation environment for the DEP DLM architecture: Rucio, FTS3, XRootD, Teapot WebDAV, Keycloak and OPA, validating OIDC token orchestration, TPC transfers and rule lifecycles end to end. Validated patterns are promoted to
+[dep-dlm-deployment](https://github.com/RI-SCALE/dep-dlm-deployment).
 
 Developed within RI-SCALE WP2 (DEP data lifecycle management).
 
