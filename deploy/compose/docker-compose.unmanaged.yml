@@ -374,7 +374,7 @@ services:
       - ${TESTBED_HOST_SOURCE}/patches/rucio/common.py:/usr/local/lib/python3.9/site-packages/rucio/web/rest/flaskapi/v1/common.py:ro
 
   usage-reporter:
-    image: ghcr.io/ri-scale/dep-dlm-usage-reporter:0.4.1
+    image: ghcr.io/ri-scale/dep-dlm-usage-reporter:0.5.0
     hostname: usage-reporter
     profiles: ["usage-reporter"]
     depends_on:
