@@ -16,7 +16,7 @@ MaxUrlCopyProcesses = 4
 StagingBulkSize = 1
 StagingWaitingFactor = 1
 
-OidcResourceIndicatorProfile=egi
+OidcResourceIndicator=true
 
 [roles]
 Public = all:transfer;all:config;all:datamanagement
