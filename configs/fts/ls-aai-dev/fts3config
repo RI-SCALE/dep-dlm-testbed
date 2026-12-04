@@ -16,7 +16,7 @@ MaxUrlCopyProcesses = 4
 StagingBulkSize = 1
 StagingWaitingFactor = 1
 
-OidcResourceIndicatorProfile=lsaai
+OidcResourceIndicator=true
 
 [roles]
 Public = all:transfer;all:config;all:datamanagement
