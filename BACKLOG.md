@@ -47,6 +47,6 @@ Testbed side:
 
 - [x] Third-party copies from public RI holdings (ENES_DKRZ, EBI_BIA_BIOSTUDIES): HTTP-TPC pull into TEAPOT1 and XRD3, as on the CERN RI-SCALE instance (`make test-public-ri-transfers`)
 - [ ] Third-party copies from token-protected RI storage (e.g. EISCAT WebDAV): clarify the accepted issuer/audience, then an E2E test that uploads its own test file first
-- [ ] e-infra trial (ideally from mid-January): we deploy `dep-dlm-deployment` on a single isolated node, then e-infra operators replicate it from the docs alone; feed findings back into the docs
+- [ ] e-infra trial (ideally from mid-January): we deploy `dep-dlm-deployment` on a single node provided by an e-infra (e.g. TU Wien); afterwards e-infra or RI operators replicate it from the docs alone, and findings go back into the docs. Long-term operator still open.
 - [ ] WP3 alignment: assess extending `dep-dlm-deployment` to the WP3 frameworks (containers deployed via interLink)
 - [ ] Operational handover to partners, after the e-infra trial
