@@ -46,6 +46,6 @@ dependencies:
   version: 0.10.1
 - name: dep-dlm-usage-reporter
   repository: oci://ghcr.io/ri-scale/charts
-  version: 0.5.0
-digest: sha256:9f4444af7359c29b5c5a6157895d47241751ed9b1642fa4dd44c9fced73bb89e
-generated: "2026-12-03T08:54:29.808192+01:00"
+  version: 0.5.1
+digest: sha256:9c1c7b42343b5b1d2ce0d8d8972c340b3d6c3f9b3fc81b22fda601f1ecc94c28
+generated: "2026-12-06T13:38:22.243398+01:00"
