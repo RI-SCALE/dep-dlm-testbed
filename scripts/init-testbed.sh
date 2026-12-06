@@ -240,6 +240,15 @@ wait_for_infrastructure() {
         [[ "$code" == "200" || "$code" == "403" ]] && { echo "  ✓ FTS ready"; break; }
         echo "  [$i] FTS HTTP $code — waiting..."; sleep 5
     done
+
+    for i in $(seq 1 36); do
+        if _exec rucio-server rucio-admin -S userpass -u ddmlab --password secret \
+                account list >/dev/null 2>&1; then
+            echo "  ✓ rucio auth + authz ready"; break
+        fi
+        [ "$i" = 36 ] && { echo "  ✗ rucio auth/authz never ready" >&2; exit 1; }
+        echo "  [$i] rucio auth/authz not ready — waiting..."; sleep 5
+    done
 }
 
 # ── Identity & Account Setup ─────────────────────────────────────
@@ -267,6 +276,13 @@ setup_accounts_and_identities() {
         ra_ok account add-attribute "$acct" --key project_id --value RI-SCALE_ENES
         ra_ok account add-attribute "$acct" --key group_id --value suc1
     done
+
+    ra_flush || exit $?
+    local missing
+    missing=$(_psql -tAc "SELECT string_agg(a, ' ') FROM unnest(ARRAY[
+        'ddmlab','randomaccount','adminuser','depoperator','dependuser','modeldeveloper','usage-reporter']) a
+        WHERE a NOT IN (SELECT account FROM accounts);")
+    [ -z "$missing" ] || { echo "  ✗ accounts missing after setup: $missing" >&2; exit 1; }
 
     local grant_mode
     grant_mode=$(_grant_mode_for_profile)
