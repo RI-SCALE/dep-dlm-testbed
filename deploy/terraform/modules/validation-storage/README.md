@@ -42,6 +42,7 @@ No modules.
 | <a name="input_project_id"></a> [project\_id](#input\_project\_id) | GCP project ID | `string` | n/a | yes |
 | <a name="input_region"></a> [region](#input\_region) | GCP region for the static IP and any regional resources | `string` | n/a | yes |
 | <a name="input_repo_root"></a> [repo\_root](#input\_repo\_root) | Absolute path to the repo root (e.g. path.root's parent, or an<br/>explicit path), used to locate configs/{xrootd,teapot} and<br/>scripts/xrootd/docker-entrypoint.sh at plan time — these<br/>static config files are embedded into the VM's startup script via<br/>file(), the same content sandbox's compose stack already mounts. | `string` | n/a | yes |
+| <a name="input_scope_profile"></a> [scope\_profile](#input\_scope\_profile) | IdP profile served by the validation VM (egi-dev, ls-aai-dev); selects configs/xrootd/<profile>/authdb. | `string` | n/a | yes |
 | <a name="input_subnet_id"></a> [subnet\_id](#input\_subnet\_id) | Self-link or ID of the subnetwork to attach the VM(s) to | `string` | n/a | yes |
 | <a name="input_terraform_ci_sa_email"></a> [terraform\_ci\_sa\_email](#input\_terraform\_ci\_sa\_email) | Email of the Terraform CI service account that will create this module's VM — granted iam.serviceAccountUser on this module's own service account, required to attach it at instance-creation time. | `string` | n/a | yes |
 | <a name="input_labels"></a> [labels](#input\_labels) | Extra labels applied to all resources this module creates | `map(string)` | `{}` | no |

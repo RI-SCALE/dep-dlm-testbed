@@ -135,3 +135,8 @@ variable "teapot_extra_subs" {
   type        = list(string)
   default     = []
 }
+
+variable "scope_profile" {
+  description = "IdP profile served by the validation VM (egi-dev, ls-aai-dev); selects configs/xrootd/<profile>/authdb."
+  type        = string
+}

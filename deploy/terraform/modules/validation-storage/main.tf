@@ -136,7 +136,7 @@ resource "google_compute_instance" "this" {
       certs_secret_id        = var.certs_secret_id
       docker_compose_yml     = file("${path.module}/templates/docker-compose.yml.tftpl")
       xrdrucio_scitokens_cfg = file("${var.repo_root}/configs/xrootd/xrdrucio-scitokens.cfg")
-      xrootd_authdb          = file("${var.repo_root}/configs/xrootd/authdb")
+      xrootd_authdb          = file("${var.repo_root}/configs/xrootd/${var.scope_profile}/authdb")
       xrootd_scitokens_conf = templatefile("${path.module}/templates/xrootd-scitokens.conf.tftpl", {
         oidc_issuer      = var.oidc_issuer
         oidc_issuer_name = var.oidc_issuer_name
