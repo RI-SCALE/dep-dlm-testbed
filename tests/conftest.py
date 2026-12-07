@@ -104,6 +104,8 @@ OIDC_TEAPOT_AUD_SCOPE = (
     os.environ.get("OIDC_TEAPOT_AUD_SCOPE") or "aud:teapot1 aud:teapot2"
 )
 
+OIDC_XRD_AUD_SCOPE = os.environ.get("OIDC_XRD_AUD_SCOPE") or "aud:xrd3 aud:xrd4"
+
 # EGI (RFC 8707) resource indicators require a URI. Local/Keycloak's
 # aud:* scope syntax works with bare RSE names, so this helper is only
 # consulted when OIDC_GRANT_TYPE == "client_credentials" (the EGI path);
@@ -936,12 +938,19 @@ def xrootd_ready(rucio_client, xrd3_write_token, xrd4_write_token):
     return True
 
 
+def _xrd_scope() -> str:
+    """Keycloak sets aud only from aud:* scopes; EGI uses resource= instead."""
+    if OIDC_GRANT_TYPE == "client_credentials":
+        return OIDC_EXPECTED_SCOPE
+    return " ".join(filter(None, [OIDC_EXPECTED_SCOPE, OIDC_XRD_AUD_SCOPE]))
+
+
 @pytest.fixture(scope="session")
 def xrd3_write_token():
     """Token scoped for writing to XRD3 — needed by seed_xrd/prepare_xrd_dest
     now that both write over the real protocol (auth-enforced) instead of
     exec (auth-bypassing)."""
-    return _mint(OIDC_EXPECTED_SCOPE, resource=_rse_resource("xrd3"))
+    return _mint(_xrd_scope(), resource=_rse_resource("xrd3"))
 
 
 @pytest.fixture(scope="session")
@@ -949,7 +958,7 @@ def xrd4_write_token():
     """Token scoped for writing to XRD4 — destination side of XRD3→XRD4
     transfers and the dataset tests; needed now that prepare_xrd_dest is
     protocol-based (auth-enforced) instead of exec-based."""
-    return _mint(OIDC_EXPECTED_SCOPE, resource=_rse_resource("xrd4"))
+    return _mint(_xrd_scope(), resource=_rse_resource("xrd4"))
 
 
 # ── Authorization (OPA policy package) ────────────────────────
