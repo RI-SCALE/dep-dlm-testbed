@@ -1,6 +1,6 @@
 # Design-006: Token identity mapping on XRootD and Teapot/StoRM WebDAV
 
-- **Status:** Proposed
+- **Status:** In progress (authorization done on the Keycloak profile)
 - **Owner:** DEP DLM
 - **Related ADR(s):** [ADR-007](../adrs/adr-007-identity-mapping-on-hpc-storage.md)
   (why), [concept](../concepts/identity-mapping-on-hpc-storage.md) (overview)
@@ -8,161 +8,171 @@
 ## Problem
 
 ADR-007 requires per-user file ownership, entitlement-based access and a
-shared project group. Today neither endpoint is configured for it:
+shared project group. Before this design, neither endpoint enforced it:
 
-- **XRootD** (`scitokens.conf`, `authdb`): `map_subject = True` maps the
-  opaque `sub` (e.g. `…@egi.eu`) as username, `default_user = xrootd`,
-  `onmissing = passthrough`, and authdb `u * /data a` gives every user full
-  access to `/data`. No entitlement is evaluated.
+- **XRootD**: `map_subject = True` mapped the opaque `sub`, `default_user =
+  xrootd`, and authdb `u * /data a` gave every user full access to `/data`.
 - **Teapot**: `mapping = FILE`; `user-mapping.csv` maps every listed `sub`
-  to the shared `teapot` account, which loses attribution. Claims are read
-  from userinfo, not the token (`teapot.py` ~L1161).
-- **StoRM WebDAV**: reads groups from `groups`, `wlcg.groups`,
-  `entitlements` (`GrantedAuthoritiesMapperSupport.java` L24). The deployed
-  policy permits `all` on `/**` to any token of the issuer (`jwt-issuer`),
-  then denies `anyone`. Storage area has `wlcgScopeAuthzEnabled=true` and
-  `anonymousReadEnabled=true`.
+  to the shared `teapot` account, which loses attribution.
+- **StoRM WebDAV**: the policy permitted any token of the issuer
+  (`jwt-issuer`); scope-based, anonymous and authenticated read were on.
 - **GID**: no endpoint derives a GID from the token. `xrootd-multiuser`
   (`UserSentry.hh` ~L155–209) and Teapot (`sudo -u`, `teapot.py` ~L490) use
-  the user's primary and supplementary groups from the site directory.
+  the user's groups from the site directory.
 - **`act`**: not logged by either endpoint.
-- **Token validation**: `u * /data a` masked that tokens failed validation
-  (no `aud`; non-WLCG tokens rejected for unknown claims such as `acr`, `azp`).
+
+Found while implementing:
+
+- **Masked validation**: `u * /data a` hid that tokens failed validation
+  (no `aud`; tokens without `wlcg.ver` are parsed under the strict SciTokens
+  profile and rejected for unknown claims such as `acr`, `azp`).
+- **StoRM defaults**: `orgsGrantReadPermission`/`orgsGrantWritePermission`
+  (true) grant any token of a listed `orgs` issuer full access, bypassing
+  the policies, like `u *` on XRootD.
+- **StoRM group claim**: only the first group claim present is used
+  (`groups`, `wlcg.groups`, `entitlements`; `StormJwtAuthoritiesConverter`).
+  A token with `wlcg.groups` never has its entitlements evaluated.
+- **XRootD authdb**: receives the token's groups, not the mapped username,
+  so `u` rules do not match token users.
 
 ## Goals
 
 - Username claim → per-user local account; files written as that user
-- Entitlement group/role → path and read/write decision at the endpoint
+- Entitlement → path and read/write decision at the endpoint
 - Files `owner:project -rw-r-----`; members read, cannot modify or delete
   others' files; reaper can delete everything
-- A valid scope without the matching entitlement is denied
+- A valid token without the matching entitlement is denied
 - `sub`, `act`, entitlement, mapped UID/GID logged per request
 
 ## Non-goals
 
-- Rucio token exchange and FTS token forwarding (separate work; this design
-  is testable with personal user tokens)
+- Rucio token exchange and FTS token forwarding (separate work)
 - dCache and EOS (follow once XRootD and StoRM are proven)
-- Setting the GID from the token (not supported by any endpoint; solved by
-  directory inheritance)
+- Setting the GID from the token (solved by directory inheritance)
 - Role enforcement on Lustre (endpoint only, see open questions)
 - Teapot `VO` mode (contradicts ADR-007)
 
 ## Design
 
-**Keycloak**: client scope mappers for `preferred_username` and
-`entitlements` (AARC-G002 URNs); storage scopes narrowed to the project path
-or not issued; userinfo returns both claims.
+Entitlements (AARC-G002 URNs) are the single authorization source on every
+endpoint and IdP; group paths (`wlcg.groups`) are not used.
 
-**External IdPs** (egi-dev, ls-aai-dev): no username claim is available,
-so `sub` is mapped explicitly: XRootD `map_subject = True` + `name_mapfile`,
-Teapot `FILE` (or `ALISE` once account linking is available). Entitlements
-from `entitlements` (Check-in moves away from `eduperson_entitlement`).
+**Keycloak** (done): the `entitlements` client scope maps `entitlements` and
+`preferred_username`; the `wlcg` scope keeps `wlcg.ver` (required by
+scitokens-cpp) but no `wlcg.groups`. The `fts` client has the `entitlements`
+scope, so FTS-exchanged tokens carry both claims. Service accounts carry
+their own entitlement (`rucio-service`, `fts-service`, `usage-reporter`).
 
-**XRootD**, server config:
+**External IdPs** (egi-dev, ls-aai-dev; open): no username claim, so `sub`
+is mapped explicitly (XRootD `map_subject = True` + `name_mapfile`, Teapot
+`FILE` or `ALISE`). Their tokens lack `wlcg.ver` and are rejected by
+scitokens-cpp; they keep `u * /data a` until resolved.
 
-```
-ofs.authlib ++ libXrdAccSciTokens.so config=/etc/xrootd/scitokens.conf
-ofs.authorize 1
-acc.authdb /etc/xrootd/authdb
-# + xrootd-multiuser plugin, umask 027
-```
-
-`scitokens.conf`:
+**XRootD** (done for authorization), `scitokens.conf`:
 
 ```ini
-[Global]
-audience = https://<endpoint>:1094
-
-[Issuer DEP]
-issuer = https://aai.example.org/
+[Issuer Keycloak]
+issuer = https://keycloak:8443/realms/rucio
 base_path = /data
 username_claim = preferred_username
 groups_claim = entitlements
 authorization_strategy = group mapping
-# remove map_subject and default_user
 ```
 
-`authdb` (one line per project and role; URN as group name to be
-verified):
+`authdb` (per profile, mounted from `configs/xrootd/<profile>/authdb`):
 
 ```
-g urn:example:aai.example.org:group:dep-operator:role=member /data/dep/dep-operator a
-g urn:example:aai.example.org:group:project-x:role=member    /data/dep/project-x    rl
+g urn:example:aai.example.org:group:rucio-service:role=member /data a
+g urn:example:aai.example.org:group:dep-operator:role=member  /data a
 ```
 
-Remove `u * /data a`; otherwise every token keeps full access. `authdb` receives the token's groups,
-not the mapped username: service clients are allow-listed by entitlement (`g`), not by `u` rules.
+Paths are `/data` until projects get their own paths. Decisions are logged
+with `acc.audit deny grant`. Pending: xrootd-multiuser (UID/GID).
 
-**Teapot / StoRM**: `config.ini` `mapping = KEYCLOAK` (`FILE` kept only for
-service clients); storage area `wlcgScopeAuthzEnabled=false`,
-`anonymousReadEnabled=false`. Replace the `jwt-issuer` permit in
-`application.yml.template` with one policy per project from a new config
-list (entitlement → path → actions), keeping the final `anyone` deny.
+**Teapot / StoRM** (done for authorization): `application.yml` permits by
+`jwt-group` on entitlement URNs, then denies `anyone`; `data.properties`:
 
-**Site**: accounts and project groups synced from the AAI; project
+```properties
+fineGrainedAuthzEnabled=true
+wlcgScopeAuthzEnabled=false
+anonymousReadEnabled=false
+authenticatedReadEnabled=false
+orgsGrantReadPermission=false
+orgsGrantWritePermission=false
+voMapEnabled=false
+```
+
+Pending: `mapping = KEYCLOAK` (per-user account) with a FILE-first fallback
+for service clients; per-user instances are rendered from Teapot's
+templates, so the policy moves into `application.yml.template`.
+
+**Site** (pending): accounts and project groups synced from the AAI; project
 directories `deprucio:<project>`, mode `3770`, default ACL `group::r-x`,
 `other::---`.
 
-**Logging**: XRootD and StoRM access logs extended (or post-processed) to
-carry `sub`, `act`, entitlement, UID/GID.
+**Logging** (pending): `sub`, `act`, entitlement, UID/GID per request.
 
 ## Touch points
 
-| File / component | Change |
-|---|---|
-| Keycloak realm | `preferred_username`, `entitlements` mappers; narrow scopes |
-| `xrootd.cfg` | authdb, multiuser plugin |
-| `scitokens.conf` | `username_claim`, `groups_claim`, `authorization_strategy`; drop `map_subject`, `default_user` |
-| `authdb` (existing) | drop `u * /data a`; per-project entitlement rules |
-| Teapot `config.ini` | `mapping = KEYCLOAK`, project policy list |
-| Teapot `templates/application.yml.template` | **code**: group/role policies |
-| Teapot `storage_area.properties` | scope authz and anonymous read off |
-| Endpoint logging | **code/config**: `act`, entitlement, UID/GID |
-| Site directory, Lustre dirs | groups sync, ownership, mode, default ACLs |
-| `name_mapfile` (new) | `sub` → local account: service clients; all users on external IdPs |
-| Teapot `teapot.py` | **code** (Keycloak only): FILE match first, KEYCLOAK fallback |
+| File / component | Change | State |
+|---|---|---|
+| Keycloak realm | `preferred_username`, `entitlements` mappers; no `wlcg.groups`; service-account entitlements | done |
+| `scitokens.conf` | `username_claim`, `groups_claim`, `group mapping` | done (keycloak) |
+| `authdb` | per-entitlement `g` rules, per profile; audit | done (keycloak) |
+| Teapot `application.yml`, `data.properties` | entitlement policies; open grants off | done (keycloak) |
+| Test tokens (`conftest.py`) | `aud:xrd3`/`aud:xrd4` | done |
+| Validation VM (Terraform) | profile `authdb` | done |
+| `xrootd.cfg` | multiuser plugin | pending |
+| Teapot `config.ini`, `teapot.py`, template | `KEYCLOAK` mapping, FILE fallback, template policies | pending |
+| `name_mapfile` | `sub` → local account on external IdPs | pending |
+| Endpoint logging | `act`, entitlement, UID/GID | pending |
+| Site directory, Lustre dirs | groups sync, ownership, mode, ACLs | pending |
 
 ## Fallback / safety behavior
 
 - **Missing or unsafe username claim**: XRootD rejects the token
-  (`XrdSciTokensAccess.cc` ~L914–927); Teapot raises and does not start an
-  instance (`teapot.py` ~L840). Fails closed.
-- **No matching entitlement**: no authdb rule → deny; StoRM falls through
-  to the `anyone` deny policy.
-- **Misspelled `authorization_strategy` value**: logged and ignored
-  (~L1365); check the startup log so `capability` is not silently the only
-  strategy.
+  (`XrdSciTokensAccess.cc` ~L914–927); Teapot `KEYCLOAK` raises (~L910).
+- **No matching entitlement**: no authdb rule → deny; StoRM falls through to
+  the `anyone` deny policy.
+- **Token fails validation**: XRootD `onmissing = passthrough` reaches
+  authdb without groups → deny now that `u *` is gone.
 - **Unknown local user**: multiuser / `sudo -u` fail; request denied.
-- **Partial rollout**: the interim Rucio service account keeps working via
-  its own issuer section or mapping; migrate its data to project groups
-  once.
 
 ## Testing
 
-- XRootD CI (extend `tests/XRootD`-style setup): tokens for member,
-  read-only member, non-member, broad scope without entitlement, missing
-  username claim; assert allow/deny and file owner, group, mode
-- Teapot robot tests: same matrix against WebDAV
-- Lustre/POSIX check: second member reads, cannot modify or delete; reaper
-  account deletes
-- Log check: every request line has `sub`, `act`, entitlement, UID/GID
+Done (compose, Keycloak, unmanaged):
+
+- XRootD and Teapot: a user with the entitlement → 207; the same token with
+  the entitlement rule removed → 403
+- `test-rucio-transfers` 6/6 (XRootD, Teapot, cross-protocol, datasets);
+  usage reporter
+- CI: Helm umbrella, Argo CD and Flux in all profiles
+
+Pending: read-only role, missing username claim, file owner/group/mode with
+multiuser, Lustre/POSIX checks, log fields.
 
 ## Sequencing
 
-1. Username and entitlement claims per IdP profile
-2. Keycloak mappers (scopes unchanged)
+1. Claims per IdP profile: done (Keycloak); external IdPs open
+2. Keycloak mappers: done
 3. Site: groups, directories, ACLs on a test area
-4. XRootD config + authdb (drop `u *`) + multiuser; run test matrix
-5. Teapot `KEYCLOAK` mapping; template patch; run test matrix
-6. Narrow storage scopes (or disable scope-based authz)
+4. XRootD: authorization done; multiuser pending
+5. Teapot: StoRM entitlement policies done; `KEYCLOAK` mapping with site
+   accounts pending
+6. Narrow storage scopes
 7. Logging of `act` and entitlement
-8. Harden the Rucio exchange patch (`act` claim) and align with upstream user delegation; migrate interim data
+8. Harden the Rucio exchange patch (`act` claim) and align with upstream
+   user delegation; migrate interim data
 
 ## Open questions
 
-- Exact StoRM group principal type name and support for role suffixes
+- Check-in / LS AAI tokens lack `wlcg.ver`: scitokens-cpp option or patch,
+  or IdP-side claim?
+- Do Check-in / LS AAI service-client tokens carry entitlements (needed for
+  authdb and StoRM allow-listing)?
 - Does Keycloak userinfo return user and entitlements for exchanged tokens?
 - Whose token does Rucio use when several rules share one replica?
 - Read-only role on Lustre: separate `-ro` groups or endpoint-only?
 - XRootD release in production: are all options above supported there?
+- Teapot upstream inactive since 0.23.0: we own the image and patches;
+  StoRM WebDAV is upgraded independently (`STORM_VERSION`).

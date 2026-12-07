@@ -532,18 +532,6 @@
             "jsonType.label": "long",
             "access.token.claim": "true"
           }
-        },
-        {
-          "name": "wlcg-groups",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-group-membership-mapper",
-          "config": {
-            "claim.name": "wlcg\\.groups",
-            "full.path": "true",
-            "access.token.claim": "true",
-            "id.token.claim": "false",
-            "userinfo.token.claim": "false"
-          }
         }
       ]
     },

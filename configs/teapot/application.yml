@@ -8,22 +8,22 @@ storm:
   authz:
     policies:
       - sa: data
-        actions:
-          - all
+        actions: [all]
         effect: permit
-        description: "Grant full access to any token from Keycloak"
-        paths:
-          - /**
+        description: "Service clients and users by entitlement"
+        paths: ["/**"]
         principals:
-          - type: jwt-issuer
-            params:
-              iss: "https://keycloak:8443/realms/rucio"
+          - { type: jwt-group, params: { iss: "https://keycloak:8443/realms/rucio", group: "urn:example:aai.example.org:group:rucio-service:role=member" } }
+          - { type: jwt-group, params: { iss: "https://keycloak:8443/realms/rucio", group: "urn:example:aai.example.org:group:fts-service:role=member" } }
+          - { type: jwt-group, params: { iss: "https://keycloak:8443/realms/rucio", group: "urn:example:aai.example.org:group:rucio-users:role=member" } }
+          - { type: jwt-group, params: { iss: "https://keycloak:8443/realms/rucio", group: "urn:example:aai.example.org:group:rucio-admins:role=member" } }
+          - { type: jwt-group, params: { iss: "https://keycloak:8443/realms/rucio", group: "urn:example:aai.example.org:group:dep-operator:role=member" } }
+          - { type: jwt-group, params: { iss: "https://keycloak:8443/realms/rucio", group: "urn:example:aai.example.org:group:dep-end-user:role=member" } }
+          - { type: jwt-group, params: { iss: "https://keycloak:8443/realms/rucio", group: "urn:example:aai.example.org:group:model-developer:role=member" } }
       - sa: data
-        actions:
-          - all
+        actions: [all]
         effect: deny
         description: "Deny everyone else"
-        paths:
-          - /**
+        paths: ["/**"]
         principals:
           - type: anyone
