@@ -115,6 +115,7 @@
       "defaultClientScopes": [
         "wlcg",
         "fts",
+        "entitlements",
         "storage.read",
         "storage.modify",
         "storage.read:/data",
@@ -429,7 +430,18 @@
       "id": "e8af11a6-76bb-44dd-abf7-32988c769cfc",
       "enabled": true,
       "email": "service-account-rucio@rucio",
-      "serviceAccountClientId": "rucio"
+      "serviceAccountClientId": "rucio",
+      "attributes": {
+        "entitlements": ["urn:example:aai.example.org:group:rucio-service:role=member"]
+      }
+    },
+    {
+      "username": "service-account-fts",
+      "enabled": true,
+      "serviceAccountClientId": "fts",
+      "attributes": {
+        "entitlements": ["urn:example:aai.example.org:group:fts-service:role=member"]
+      }
     },
     {
       "username": "service-account-usage-reporter",
@@ -456,6 +468,18 @@
             "jsonType.label": "String",
             "multivalued": "true",
             "aggregate.attrs": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "config": {
+            "user.attribute": "username",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String",
             "access.token.claim": "true",
             "userinfo.token.claim": "true"
           }

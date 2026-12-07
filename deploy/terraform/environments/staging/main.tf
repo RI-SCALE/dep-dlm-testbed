@@ -127,6 +127,7 @@ module "validation_storage" {
   teapot_idp_name   = var.teapot_idp_name
   teapot_audiences  = var.teapot_audiences
   teapot_extra_subs = var.teapot_extra_subs
+  scope_profile     = var.scope_profile
 
   repo_root = abspath("${path.module}/../../../..")
 

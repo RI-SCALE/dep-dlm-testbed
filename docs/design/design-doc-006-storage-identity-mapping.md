@@ -26,6 +26,8 @@ shared project group. Today neither endpoint is configured for it:
   (`UserSentry.hh` ~L155–209) and Teapot (`sudo -u`, `teapot.py` ~L490) use
   the user's primary and supplementary groups from the site directory.
 - **`act`**: not logged by either endpoint.
+- **Token validation**: `u * /data a` masked that tokens failed validation
+  (no `aud`; non-WLCG tokens rejected for unknown claims such as `acr`, `azp`).
 
 ## Goals
 
@@ -89,7 +91,8 @@ g urn:example:aai.example.org:group:dep-operator:role=member /data/dep/dep-opera
 g urn:example:aai.example.org:group:project-x:role=member    /data/dep/project-x    rl
 ```
 
-Remove `u * /data a`; otherwise every token keeps full access.
+Remove `u * /data a`; otherwise every token keeps full access. `authdb` receives the token's groups,
+not the mapped username: service clients are allow-listed by entitlement (`g`), not by `u` rules.
 
 **Teapot / StoRM**: `config.ini` `mapping = KEYCLOAK` (`FILE` kept only for
 service clients); storage area `wlcgScopeAuthzEnabled=false`,
@@ -158,8 +161,6 @@ carry `sub`, `act`, entitlement, UID/GID.
 
 ## Open questions
 
-- Do entitlement URNs (with `:` and `=`) work as authdb group names, or is a
-  `name_mapfile` to short group names needed?
 - Exact StoRM group principal type name and support for role suffixes
 - Does Keycloak userinfo return user and entitlements for exchanged tokens?
 - Whose token does Rucio use when several rules share one replica?

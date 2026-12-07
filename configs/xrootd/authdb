@@ -1,3 +1,10 @@
-# `u * /data a` = all users, full access on /data. Fine for a testbed; in
-# production this should be `lr` (list+read) at most for unauthenticated.
-u * /data a
+# Service clients: explicit list by entitlement (authdb receives token groups,
+# not the mapped username, so `u` rules do not match token users)
+g urn:example:aai.example.org:group:rucio-service:role=member   /data a
+g urn:example:aai.example.org:group:fts-service:role=member     /data a
+# Users by entitlement; narrow per project and role once paths are split
+g urn:example:aai.example.org:group:rucio-users:role=member     /data a
+g urn:example:aai.example.org:group:rucio-admins:role=member    /data a
+g urn:example:aai.example.org:group:dep-operator:role=member    /data a
+g urn:example:aai.example.org:group:dep-end-user:role=member    /data a
+g urn:example:aai.example.org:group:model-developer:role=member /data a
