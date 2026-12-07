@@ -12,7 +12,7 @@ that path, from validation to adoption.
 - [x] Authorization: Rucio delegates to OPA via the `rucio_opa_v1_policy` package, reusing [rucio-opa-policy-package](https://github.com/RI-SCALE/rucio-opa-policy-package/tree/main); enabled on sandbox and staging
 - [x] Map EGI user entitlements (e.g. `ri-scale-*` groups) to ODRL tiers
 - [x] Map LS AAI user entitlements to ODRL tiers
-- [ ] Storage authorization hardening: Teapot VO mapping via `eduperson_entitlement` as an alternative to file mapping; check whether XRootD SciTokens supports group/entitlement-based authorization
+- [ ] Storage authorization hardening ([ADR-007](docs/adrs/adr-007-identity-mapping-on-hpc-storage.md), [Design-006](docs/design/design-doc-006-storage-identity-mapping.md)): per-user accounts (username claim on Keycloak, `sub` mapping on external IdPs) and entitlement-based path rules instead of Teapot's shared `teapot` mapping and XRootD's `u * /data a`
 - [x] External storage: testbed-owned XRootD/Teapot VM with public endpoint, registered as RSEs, e2e tests run against it
 - [x] Upstream compatibility: minimal patches to Rucio, FTS, Teapot documented in [docs/patches.md](docs/patches.md); FTS manages the token lifecycle (token exchange)
 
