@@ -1,7 +1,7 @@
 # Design-006: Token identity mapping on XRootD and Teapot/StoRM WebDAV
 
-- **Status:** In progress (authorization and Teapot per-user mapping done on
-  the Keycloak profile)
+- **Status:** In progress (authorization and per-user mapping done on both
+  endpoints for the Keycloak profile; external IdPs and site directory open)
 - **Owner:** DEP DLM
 - **Related ADR(s):** [ADR-007](../adrs/adr-007-identity-mapping-on-hpc-storage.md)
   (why), [concept](../concepts/identity-mapping-on-hpc-storage.md) (overview)
@@ -33,8 +33,11 @@ Found while implementing:
 - **StoRM group claim**: only the first group claim present is used
   (`groups`, `wlcg.groups`, `entitlements`; `StormJwtAuthoritiesConverter`).
   A token with `wlcg.groups` never has its entitlements evaluated.
-- **XRootD authdb**: receives the token's groups, not the mapped username,
-  so `u` rules do not match token users.
+- **XRootD identity**: `username_claim` alone does not set the request
+  identity. XrdSciTokens sets `request.name` only when a `name_mapfile` rule
+  matches (`get_username(path)`, `XrdSciTokensAccess.cc` ~L612, ~L639); the
+  logged `mapped_username` is just the claim. Without a rule, authdb `u`
+  rules never match and xrootd-multiuser sees an anonymous client.
 - **Teapot rendering**: per-user StoRM instances are rendered from
   `/etc/teapot/application.yml.template` and the package's
   `storage_area.properties.template`, only if missing. Teapot string-replaces
@@ -72,12 +75,12 @@ their own entitlement (`rucio-service`, `fts-service`, `usage-reporter`) and
 `preferred_username = service-account-<client>`.
 
 **External IdPs** (egi-dev, ls-aai-dev; open): no username claim, so `sub`
-is mapped explicitly (XRootD `map_subject = True` + `name_mapfile`, Teapot
+must be mapped explicitly (XRootD `name_mapfile` with `sub` rules, Teapot
 `FILE` or `ALISE`). Their tokens lack `wlcg.ver` and are rejected by
 scitokens-cpp; they keep `u * /data a` and Teapot `FILE` mapping with a
 `jwt-issuer` policy until resolved.
 
-**XRootD** (done for authorization), `scitokens.conf`:
+**XRootD** (done on the Keycloak profile), `scitokens.conf`:
 
 ```ini
 [Issuer Keycloak]
@@ -86,6 +89,17 @@ base_path = /data
 username_claim = preferred_username
 groups_claim = entitlements
 authorization_strategy = group mapping
+name_mapfile = /etc/xrootd/mapfile.json
+```
+
+`mapfile.json` maps each local account by username (rules support
+`username`, `sub`, `group`, `path`):
+
+```json
+[
+  {"username": "randomaccount",         "result": "randomaccount"},
+  {"username": "service-account-rucio", "result": "service-account-rucio"}
+]
 ```
 
 `authdb` (per profile, mounted from `configs/xrootd/<profile>/authdb`):
@@ -96,7 +110,13 @@ g urn:example:aai.example.org:group:dep-operator:role=member  /data a
 ```
 
 Paths are `/data` until projects get their own paths. Decisions are logged
-with `acc.audit deny grant`. Pending: xrootd-multiuser (UID/GID).
+with `acc.audit deny grant`. The Keycloak `xrdrucio-scitokens.cfg` loads
+xrootd-multiuser (`ofs.osslib ++ libXrdMultiuser.so`, `ofs.ckslib *
+libXrdMultiuser.so`, `multiuser.umask 0027`), so files are written as the
+mapped user. `Dockerfile.xrootd` builds the plugin (2.2.1, not packaged for
+EL9) against the exact XRootD 5.9.1 devel RPMs from Fedora Koji. XRootD
+starts as root and drops to `xrootd` (`-R`), keeping `CAP_SETUID`/`CAP_SETGID`
+permitted; no extra capabilities are needed.
 
 **Teapot / StoRM** (done on the Keycloak profile): `config.ini` sets
 `mapping = KEYCLOAK`; Teapot maps `preferred_username` to a local account and
@@ -120,15 +140,17 @@ orgsGrantWritePermission=false
 voMapEnabled=false
 ```
 
-Local accounts are a stand-in for the site directory: the entrypoint creates
-the users in `LOCAL_USERS` in a shared `deprucio` group, allows root
-to `sudo` to them, and sets `/data` to group `deprucio`, setgid, default ACL
-`g::rwx,o::---`. Files land as `<user>:deprucio -rw-rw----`. This is wider
-than the goal (members can modify others' files); the site step replaces it.
+**Local accounts** (both endpoints) are a stand-in for the site directory:
+`scripts/common/local-accounts.sh` creates the users in `LOCAL_USERS` in a
+shared `deprucio` group and sets `/data` to group `deprucio`, setgid, default
+ACL `g::rwx,o::---`; Teapot additionally allows root to `sudo` to them.
+Files land as `<user>:deprucio`, `-rw-rw----` (direct uploads) or
+`-rw-r-----` (XRootD TPC writes, where the umask applies). Group-writable is
+wider than the goal; the site step replaces it.
 
 **Site** (pending): accounts and project groups synced from the AAI; project
 directories `deprucio:<project>`, mode `3770`, default ACL `group::r-x`,
-`other::---`. Replaces `LOCAL_USERS` and the entrypoint ACLs.
+`other::---`. Replaces `LOCAL_USERS`, `mapfile.json` and the entrypoint ACLs.
 
 **Logging** (pending): `sub`, `act`, entitlement, UID/GID per request.
 
@@ -137,16 +159,18 @@ directories `deprucio:<project>`, mode `3770`, default ACL `group::r-x`,
 | File / component | Change | State |
 |---|---|---|
 | Keycloak realm | `preferred_username`, `entitlements` mappers; no `wlcg.groups`; service-account entitlements | done |
-| `scitokens.conf` | `username_claim`, `groups_claim`, `group mapping` | done (keycloak) |
+| `scitokens.conf` | `username_claim`, `groups_claim`, `group mapping`, `name_mapfile` | done (keycloak) |
+| `mapfile.json` | username → local account | done (keycloak) |
 | `authdb` | per-entitlement `g` rules, per profile; audit | done (keycloak) |
+| `xrdrucio-scitokens.cfg` | per profile; multiuser plugin and umask | done (keycloak) |
+| XRootD image (`Dockerfile.xrootd`), chart | xrootd-multiuser build; GHCR image; `env` (0.1.1) | done |
 | Teapot `config.ini`, `teapot.py` | `KEYCLOAK` mapping; username validation before `sudo` | done (keycloak) |
 | Teapot `application.yml.template` | per-profile policies rendered per user; `data.properties` dropped | done |
-| Teapot image, entrypoint | `acl`; local accounts, `deprucio` group, setgid/ACL on `/data` | done (stand-in) |
+| Images, entrypoints | `acl`; shared `local-accounts.sh`, `deprucio` group, setgid/ACL on `/data` | done (stand-in) |
 | Teapot chart | `env` (0.1.1) for `LOCAL_USERS` | done |
 | Test tokens (`conftest.py`) | `aud:xrd3`/`aud:xrd4` | done |
 | Validation VM (Terraform) | profile `authdb`; Teapot template | done |
-| `xrootd.cfg` | multiuser plugin | pending |
-| `name_mapfile` | `sub` → local account on external IdPs | pending |
+| External IdPs | `sub` mapping (Teapot `FILE`, XRootD `name_mapfile`); `wlcg.ver` | pending |
 | Endpoint logging | `act`, entitlement, UID/GID | pending |
 | Site directory, Lustre dirs | groups sync, ownership, mode, ACLs | pending |
 
@@ -155,6 +179,8 @@ directories `deprucio:<project>`, mode `3770`, default ACL `group::r-x`,
 - **Missing or unsafe username claim**: XRootD rejects the token
   (`XrdSciTokensAccess.cc` ~L914–927); Teapot `KEYCLOAK` raises (~L910),
   also for names that fail the POSIX pattern.
+- **Username without a mapfile rule**: no `request.name`; group rules still
+  apply, the file is written as `xrootd`.
 - **No matching entitlement**: no authdb rule → deny; StoRM falls through to
   the `anyone` deny policy.
 - **Token fails validation**: XRootD `onmissing = passthrough` reaches
@@ -170,20 +196,24 @@ Done (compose, Keycloak, unmanaged; local build and GHCR image):
 - Teapot per-user: `user-<name>` instances rendered with the entitlement
   policy; files owned by the mapped user (`randomaccount`,
   `service-account-rucio`), group `deprucio`, `-rw-rw----`
+- XRootD per-user: direct PUT and HTTP-TPC files owned by the mapped user,
+  group `deprucio` (`-rw-rw----` / `-rw-r-----`); multiuser logs
+  `Switching FS uid for user …`
 - `test-rucio-transfers` 6/6 (XRootD, Teapot, cross-protocol, datasets);
   usage reporter
 - egi-dev regression (Teapot `FILE` mapping) 6/6
-- CI: Helm umbrella, Argo CD and Flux in all profiles
+- CI: Compose, Helm umbrella, Argo CD and Flux in all profiles
 
-Pending: read-only role, missing username claim, file owner/group/mode with
-multiuser, Lustre/POSIX checks, log fields.
+Pending: read-only role, missing username claim, Lustre/POSIX checks, log
+fields.
 
 ## Sequencing
 
 1. Claims per IdP profile: done (Keycloak); external IdPs open
 2. Keycloak mappers: done
 3. Site: groups, directories, ACLs on a test area
-4. XRootD: authorization done; multiuser pending
+4. XRootD: done (entitlement authorization, `name_mapfile`, multiuser; local
+   accounts are a stand-in until step 3)
 5. Teapot: done (entitlement policies, `KEYCLOAK` mapping; local accounts
    are a stand-in until step 3)
 6. Narrow storage scopes
@@ -195,13 +225,18 @@ multiuser, Lustre/POSIX checks, log fields.
 
 - Check-in / LS AAI tokens lack `wlcg.ver`: scitokens-cpp option or patch,
   or IdP-side claim?
-- Do Check-in / LS AAI service-client tokens carry entitlements (needed for
-  authdb and StoRM allow-listing)?
+- Do Check-in / LS AAI access tokens carry entitlements (not only userinfo),
+  and do their service-client tokens (needed for authdb and StoRM
+  allow-listing)?
 - Does Keycloak userinfo return user and entitlements for exchanged tokens?
 - Whose token does Rucio use when several rules share one replica?
 - Read-only role on Lustre: separate `-ro` groups or endpoint-only?
-- XRootD release in production: are all options above supported there?
+- XRootD 5.x keeps a mapped `request.name` on the connection, so a later
+  request without a token inherits it (fixed upstream in v6.2.2,
+  `7b0a50e42`). Production needs a release with the fix.
+- Koji RPMs (build stage only) are unsigned; pin checksums or use a signed
+  mirror for production builds.
+- `LOCAL_USERS` and `mapfile.json` are static: a new user needs a redeploy
+  until the site directory is synced (step 3).
 - Teapot upstream inactive since 0.23.0: we own the image and patches;
   StoRM WebDAV is upgraded independently (`STORM_VERSION`).
-- `LOCAL_USERS` is static: a new user needs a redeploy until the site
-  directory is synced (step 3).
