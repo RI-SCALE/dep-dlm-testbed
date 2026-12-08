@@ -33,7 +33,7 @@ helm-charts/
 ├── opa/              # OPA server for the Rucio policy package — openpolicyagent/opa
 ├── rucio-client/     # Test runner pod — ghcr.io/ri-scale/dep-dlm-testbed/rucio-client
 ├── teapot/           # Teapot WebDAV — ghcr.io/ri-scale/dep-dlm-testbed/teapot
-└── xrootd/           # XRootD with SciTokens (xrd3, xrd4) — rucio/test-xrootd (pinned by digest)
+└── xrootd/           # XRootD with SciTokens (xrd3, xrd4) — ghcr.io/ri-scale/dep-dlm-testbed/xrootd
 ```
 
 External subcharts (`helm dependency update` fetches them; versions in `Chart.lock`):

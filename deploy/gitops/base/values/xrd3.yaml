@@ -30,3 +30,4 @@ volumeMounts:
   - { name: configs, mountPath: /etc/xrootd/xrdrucio.cfg,   subPath: xrdrucio-scitokens.cfg, readOnly: true }
   - { name: configs, mountPath: /etc/xrootd/authdb,         subPath: authdb,                readOnly: true }
   - { name: configs, mountPath: /etc/xrootd/scitokens.conf, subPath: scitokens.conf,        readOnly: true }
+  - { name: configs, mountPath: /etc/xrootd/mapfile.json,   subPath: mapfile.json,          readOnly: true }

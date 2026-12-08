@@ -1,0 +1,9 @@
+[
+  {"username": "randomaccount",         "result": "randomaccount"},
+  {"username": "adminuser",             "result": "adminuser"},
+  {"username": "depoperator",           "result": "depoperator"},
+  {"username": "dependuser",            "result": "dependuser"},
+  {"username": "modeldeveloper",        "result": "modeldeveloper"},
+  {"username": "service-account-rucio", "result": "service-account-rucio"},
+  {"username": "service-account-fts",   "result": "service-account-fts"}
+]

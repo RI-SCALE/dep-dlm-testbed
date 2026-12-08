@@ -22,6 +22,7 @@ services:
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}authdb:/etc/xrootd/authdb:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}scitokens.conf:/etc/xrootd/scitokens.conf:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/mapfile.json:/etc/xrootd/mapfile.json:ro
       - ${TESTBED_HOST_SOURCE}/scripts/xrootd/docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
 
@@ -48,6 +49,7 @@ services:
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}authdb:/etc/xrootd/authdb:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}scitokens.conf:/etc/xrootd/scitokens.conf:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/mapfile.json:/etc/xrootd/mapfile.json:ro
       - ${TESTBED_HOST_SOURCE}/scripts/xrootd/docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
 
@@ -306,7 +308,7 @@ services:
       retries: 20
 
   rucio-client:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:4ec3d427888d4af74ab2677215da64f9e5eb37af
+    image: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
     hostname: rucio-client
     depends_on:
       rucio-server:

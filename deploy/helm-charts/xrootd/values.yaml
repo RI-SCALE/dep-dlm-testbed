@@ -1,7 +1,6 @@
 image:
-  repository: rucio/test-xrootd
-  tag: ""
-  digest: sha256:27d212ec136d6d2ed7029fc445384053acb551805060cae554597a32e6361df4
+  repository: ghcr.io/ri-scale/dep-dlm-testbed/xrootd
+  tag: 3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
   pullPolicy: IfNotPresent
 
 fullnameOverride: ""
