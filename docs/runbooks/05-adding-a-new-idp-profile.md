@@ -39,7 +39,7 @@ Once the profile is wired into the Makefile (§4),
   consistency" in [patches.md](../patches.md). This is the most common
   onboarding bug.
 - **`typ` header.** For `at+jwt` (RFC 9068), Storm-WebDAV needs an
-  `audiences:` list under `oauth.issuers[]` in Teapot's `application.yml`, and
+  `audiences:` list under `oauth.issuers[]` in Teapot's `application.yml.template`, and
   `STORM_VERSION` in `deploy/compose/Dockerfile.teapot` must be ≥ 1.13.0.
   Otherwise every WebDAV request fails with 401
   `the given typ value needs to be one of [JWT]`.
@@ -53,8 +53,10 @@ Copy each file from `egi-dev/` and adapt the issuer URL, audiences and
 |---|---|
 | `configs/rucio/` | `idpsecrets.json.example`, `oidc-client.cfg`, `server.client-credentials.cfg`, `server.token-exchange.cfg` (only if the IdP supports RFC 8693 token exchange with `resource=`; see runbook 02) |
 | `configs/fts/` | `fts3config`, `managed.fts3restconfig`, `unmanaged.fts3restconfig` |
-| `configs/teapot/` | `config.ini`, `application.yml`, `data.properties`, `user-mapping.csv` |
-| `configs/xrootd/` | `scitokens.conf` |
+| `configs/teapot/` | `config.ini` (`mapping = FILE` unless the IdP issues a POSIX-safe username claim), `application.yml.template`, `user-mapping.csv` |
+| `configs/xrootd/` | `scitokens.conf`, `authdb` (`u * /data a` until the IdP's tokens pass scitokens-cpp; see Design-006) |
+
+Keep `name:`, `issuer:`, `sa:`, `iss:` bare in the template; Teapot fills them per user.
 
 `user-mapping.csv` needs a row for the client's own `client_credentials`
 `sub` from §1: the Teapot test fixtures authenticate as the client and
@@ -98,7 +100,7 @@ Run runbook 02's Verification section end to end (CA trust, daemon
 
 ## Checklist
 - [ ] Token decoded: `iss` (trailing slash), `typ` (`at+jwt`?), client `sub`
-- [ ] `configs/{rucio,fts,teapot,xrootd}/<profile>/` created from `egi-dev/`
+- [ ] `configs/{rucio,fts,teapot,xrootd}/<profile>/` created from `egi-dev/` (incl. `authdb`, `application.yml.template`)
 - [ ] `user-mapping.csv` has the client's `sub` (tester subs later)
 - [ ] `fts_client_scope` / `scope_map` / `drop_scopes` set if scopes differ from WLCG
 - [ ] Only `idpsecrets.json.example` tracked; `.gitignore` covers the real file

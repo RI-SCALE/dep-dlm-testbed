@@ -11,6 +11,9 @@ transfers.
 - For token auth: the endpoint trusts your OIDC issuer (XRootD `scitokens.conf` /
   StoRM/Teapot config), and accepts the capability scopes (`read:/ write:/`).
 - An FTS instance both your source and destination endpoints can reach.
+- On the bundled Keycloak profile, storage authorizes by entitlement: allow the
+  Rucio and FTS service entitlements (`rucio-service`, `fts-service`) in the
+  endpoint's rules (XRootD authdb `g`, StoRM `jwt-group`), or transfers get 403.
 
 ## Steps
 

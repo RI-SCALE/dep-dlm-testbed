@@ -113,6 +113,18 @@
      raise RuntimeError("process with full command " + cmd + "does not exist.")
  
  
+@@ -839,9 +907,9 @@
+ 
+     elif mapping == "KEYCLOAK":
+         username = preferred_username
+-        if not username:
++        if not username or not re.fullmatch(r"[a-z_][a-z0-9_.-]{0,31}", username):
+             raise RuntimeError(
+-                "User with sub %s has no matching preferred_username; "
++                "User with sub %s has no valid preferred_username; "
+                 "cannot determine local username." % sub
+             )
+         return username, None
 @@ -968,7 +1036,7 @@
                      if state[user] == "STARTING":
                          state[user] = "NOT RUNNING"

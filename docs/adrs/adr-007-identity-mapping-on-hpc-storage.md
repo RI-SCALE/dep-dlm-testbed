@@ -101,8 +101,8 @@ concept doc.
 
 * Depends on Rucio token exchange (development) and on FTS passing exchanged
   tokens
-* Teapot's generated StoRM policy permits by subject only; entitlement- and
-  role-based path rules need a template change
+* Teapot's default StoRM policy permits by subject only; entitlement rules
+  need a custom `application.yml.template` (done in the testbed, Design-006)
 * `act` and entitlement logging is not available on XRootD or StoRM today
   (development or log enrichment)
 * The role is enforced only at the endpoint; on Lustre every project group
@@ -197,6 +197,7 @@ Rucio stores a UID per account and passes it to storage.
 * [Identity mapping on HPC storage](../concepts/identity-mapping-on-hpc-storage.md): concept with mapping, configuration, directory layout and runtime views
 * [ADR-005: Usage reporting for credits](adr-005-usage-reporting-for-credits.md)
 * [ADR-008: Authorize Rucio actions by entitlement role instead of data ownership](adr-008-authorize-by-role-and-not-owner.md)
+* [Design-006](../design/design-doc-006-storage-identity-mapping.md): implementation and status
 * [RFC 8693: OAuth 2.0 Token Exchange](https://www.rfc-editor.org/rfc/rfc8693)
 * AARC-G002: expressing group membership and role information (entitlement syntax)
 * WLCG Common JWT Profiles (storage scopes)
@@ -204,9 +205,15 @@ Rucio stores a UID per account and passes it to storage.
   [xrootd-multiuser](https://github.com/opensciencegrid/xrootd-multiuser),
   [Teapot](https://github.com/interTwin-eu/teapot),
   [StoRM WebDAV](https://github.com/italiangrid/storm-webdav)
-* Open questions: Rucio token exchange design and timeline; FTS support for
-  exchanged tokens; whose token Rucio uses when several accounts' rules share
-  one replica; Teapot userinfo with exchanged tokens; entitlement URNs as
-  XRootD authdb group names; stable username claim; role → access-level
-  policy; account provisioning and group sync at HPC sites; cross-project
-  data placement; endpoint log retention
+
+## Open questions
+
+- upstream Rucio token exchange with an `act` claim (the testbed patch exchanges per account, `sub` = user, no actor)
+- refresh-token exchange on EGI Check-in
+- whose token Rucio uses when several accounts' rules share one replica
+- subject-token validity for queued rules (`offline_access` and Rucio token refresh)
+- stable username claim on external IdPs
+- role → access-level policy
+- account provisioning and group sync at HPC sites
+- cross-project data placement
+- endpoint log retention

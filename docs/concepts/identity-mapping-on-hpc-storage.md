@@ -3,6 +3,7 @@
 Concept behind [ADR-007](../adrs/adr-007-identity-mapping-on-hpc-storage.md).
 Forward-looking: token exchange in Rucio is not available yet; until then
 transfers run under Rucio's own identity (see "Interim" below).
+Implementation status: [Design-006](../design/design-doc-006-storage-identity-mapping.md).
 
 Hard constraint: **user context is preserved end to end** and access is
 fine-grained. Tokens carry *who* (user), *which groups and roles*
@@ -95,7 +96,7 @@ default:other::---
 | Endpoint | Identity | Entitlement authz | Write as user |
 | --- | --- | --- | --- |
 | XRootD | `username_claim` | `groups_claim` + authdb, `authorization_strategy = group mapping` | `xrootd-multiuser` |
-| StoRM WebDAV via Teapot | Teapot `mapping = KEYCLOAK` | StoRM fine-grained policies by group (Teapot template change) | Teapot runs one StoRM per user (`sudo -u`) |
+| StoRM WebDAV via Teapot | Teapot `mapping = KEYCLOAK` | StoRM `jwt-group` policies in `application.yml.template` | Teapot runs one StoRM per user (`sudo -u`) |
 
 XRootD, `scitokens.cfg`:
 
@@ -110,15 +111,19 @@ authorization_strategy = group mapping
 ```
 
 plus authdb rules per project entitlement (`rl` read, `a` all) and the
-multiuser plugin with umask `027`. Entitlement URNs as authdb group names
-still need verification.
+multiuser plugin with umask `027`. Entitlement URNs work as authdb group
+names (XRootD 5.9.1); authdb sees the token's groups, not the mapped
+username, so `u` rules don't match token users.
 
 Teapot, `config.ini`: `mapping = KEYCLOAK`. Storage area:
-`fineGrainedAuthzEnabled=true`, `voMapEnabled=false`, scope authz off or
-narrow. `application.yml.template` must gain group/role principals per
-project path; today it permits the token subject and denies everyone else.
-Teapot reads claims from the userinfo endpoint, which must also work for
-exchanged tokens. Teapot's `VO` mode maps a whole group to one shared
+`fineGrainedAuthzEnabled=true`, `voMapEnabled=false`, scope authz off, and
+`orgsGrant{Read,Write}Permission=false` (otherwise any token of the issuer
+gets full access). `application.yml.template`, rendered per user, permits by
+`jwt-group` on entitlement URNs and denies everyone else; per-project paths
+follow with project directories. StoRM uses only the first group claim
+present (`groups`, `wlcg.groups`, `entitlements`), so tokens must not carry
+`wlcg.groups`. The testbed's patched Teapot verifies the JWT offline instead
+of calling userinfo. Teapot's `VO` mode maps a whole group to one shared
 account and is not used.
 
 ## How access stays correct
@@ -160,7 +165,7 @@ account and is not used.
 | Rucio | **Development**: token exchange per user (`sub` = user, `act` = Rucio), refresh for queued transfers |
 | FTS | Passes exchanged tokens to storage (verify support) |
 | XRootD | Configuration: SciTokens, authdb, multiuser. **Development**: `act` logging |
-| Teapot / StoRM | Configuration: `KEYCLOAK` mapping. **Development**: policy template, `act` logging |
+| Teapot / StoRM | Configuration: `KEYCLOAK` mapping, policy template. **Development**: username validation (done), `act` logging |
 | HPC site | User accounts and project groups synced from the AAI; project directories owned by `deprucio`, mode `3770`, default ACLs |
 | Lustre | None (POSIX + ACLs as today) |
 
@@ -207,10 +212,4 @@ L-->>N: allow read, deny modify
 
 ## Open questions
 
-See ADR-007. In short: Rucio token exchange design and timeline, FTS support
-for exchanged tokens, whose token Rucio uses when several rules share one
-replica, Teapot userinfo with exchanged tokens, entitlement URNs as XRootD
-authdb group names, which username claim is stable and unique, role →
-access-level policy, account provisioning and group sync at HPC sites,
-cross-project data placement, endpoint log retention, and token lifetime
-vs. queued transfers.
+See Open questions section in [ADR-007](../adrs/adr-007-identity-mapping-on-hpc-storage.md)
