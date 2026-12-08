@@ -47,8 +47,6 @@ docker ps      # permission denied: dial unix /var/run/docker.sock
 sudo docker ps # works
 ```
 
-See `docs/troubleshooting.md` for this and related symptoms.
-
 ## Useful commands once connected
 
 ```bash
@@ -56,5 +54,7 @@ sudo docker ps
 sudo docker logs <container> --tail 50
 sudo cat /etc/validation-storage/config/xrootd/xrdrucio-scitokens.cfg
 sudo cat /etc/validation-storage/config/xrootd/scitokens.conf
-sudo cat /etc/validation-storage/config/teapot/application.yml
+sudo cat /etc/validation-storage/config/xrootd/authdb
+sudo cat /etc/validation-storage/config/teapot/application.yml.template
+sudo docker exec <teapot-container> sh -c 'cat /var/lib/teapot/user-*/config/application.yml'   # rendered per user
 ```

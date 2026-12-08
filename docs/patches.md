@@ -27,8 +27,8 @@ Tags: *(fix)* bug fix, PR-ready · *(propose)* needs upstream discussion · *(lo
 | `fts/tokenproviders.py` | Issuer stored as given · client secret no longer logged *(fix)* |
 | `fts/JobBuilder.py` | Token on one side, cloud-storage keys on the other *(propose)* |
 | `fts/cloudStorage.py`, `fts/cloud.py` | `region`, `sigv4_header_mode` via REST *(propose)* |
-| `teapot/teapot.py` | Offline JWT verification (JWKS of the first `trusted_OP`) + audience check instead of `/userinfo` · StoRM process found by its per-user tmpdir · HTTP timeout for the readiness probe *(propose)* |
-| `deploy/compose/Dockerfile.teapot` | StoRM WebDAV 1.13.0 for RFC 9068 `at+jwt` ([GH-158](https://github.com/italiangrid/storm-webdav/issues/158)) *(propose)* |
+| `teapot/teapot.py` | Offline JWT verification (JWKS of the first `trusted_OP`) + audience check instead of `/userinfo` · StoRM process found by its per-user tmpdir · HTTP timeout for the readiness probe *(propose)* · `KEYCLOAK` mapping rejects non-POSIX usernames before `sudo -u` (shell injection) *(fix)* |
+| `deploy/compose/Dockerfile.teapot` | StoRM WebDAV 1.13.0 for RFC 9068 `at+jwt` ([GH-158](https://github.com/italiangrid/storm-webdav/issues/158)) *(propose)* · `acl` for the `/data` default ACL *(local)* |
 
 ## Rules
 

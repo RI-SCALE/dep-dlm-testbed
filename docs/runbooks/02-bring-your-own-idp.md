@@ -110,10 +110,10 @@ Not self-service — `support@aai.lifescience-ri.eu` or Federation Registry.
    `configs/rucio/ls-aai-dev/idpsecrets.json` (create it from
    `idpsecrets.json.example` first — see Prerequisites).
 
-`user-mapping.csv` needs the **client's own** `client_credentials` sub too
-(Teapot's `teapot_token` fixture authenticates as the client itself) — decode
-a `client_credentials` token to get it, add to
-`configs/teapot/ls-aai-dev/user-mapping.csv`, or 401
+On egi-dev/ls-aai-dev (Teapot `mapping = FILE`), `user-mapping.csv` needs the
+**client's own** `client_credentials` sub too (Teapot's `teapot_token` fixture
+authenticates as the client itself) — decode a `client_credentials` token to
+get it, add to `configs/teapot/ls-aai-dev/user-mapping.csv`, or 401
 "local user for sub claim ... does not exist".
 
 No per-RSE *clients* on ls-aai-dev — RSEs are resource indicators on the one
