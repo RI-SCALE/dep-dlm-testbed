@@ -25,10 +25,10 @@ dependencies:
   version: 41.2.1
 - name: teapot
   repository: file://../teapot
-  version: 0.1.0
+  version: 0.1.1
 - name: teapot
   repository: file://../teapot
-  version: 0.1.0
+  version: 0.1.1
 - name: opa
   repository: oci://ghcr.io/ri-scale/charts/dep-dlm
   version: 0.2.1
@@ -47,5 +47,5 @@ dependencies:
 - name: dep-dlm-usage-reporter
   repository: oci://ghcr.io/ri-scale/charts
   version: 0.6.0
-digest: sha256:685e5adc9352d0d74d4e1df2073e8803968a15a1283de906d73ebb8e3fc915ae
-generated: "2026-12-07T15:25:45.280302+01:00"
+digest: sha256:0051300a7212eea37c1646fcd9fa70536bdc95cc257e6690109e4ee16402fb83
+generated: "2026-12-08T10:12:05.345141+01:00"

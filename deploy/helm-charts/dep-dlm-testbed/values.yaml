@@ -725,7 +725,11 @@ teapot1:
   fullnameOverride: teapot1
   image:
     repository: ghcr.io/ri-scale/dep-dlm-testbed/teapot
-    tag: 766076eba70ae540c42ab24fe0035c2a4f01328d
+    tag: 4ec3d427888d4af74ab2677215da64f9e5eb37af
+
+  env:
+    - name: TEAPOT_LOCAL_USERS
+      value: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
 
   volumes:
     - name: certs
@@ -847,14 +851,10 @@ teapot1:
     - name: trust
       mountPath: /etc/grid-security/certificates
       readOnly: true
-    # Storm-WebDAV application.yml + storage area
+    # Storm-WebDAV application.yml.template
     - name: configs
-      mountPath: /var/lib/teapot/user-teapot/config/application.yml
-      subPath: application.yml
-      readOnly: true
-    - name: configs
-      mountPath: /var/lib/teapot/user-teapot/sa.d/data.properties
-      subPath: data.properties
+      mountPath: /etc/teapot/application.yml.template
+      subPath: application.yml.template
       readOnly: true
     # Patched teapot.py
     - name: patches
@@ -867,8 +867,10 @@ teapot2:
   fullnameOverride: teapot2
   image:
     repository: ghcr.io/ri-scale/dep-dlm-testbed/teapot
-    tag: 766076eba70ae540c42ab24fe0035c2a4f01328d
-
+    tag: 4ec3d427888d4af74ab2677215da64f9e5eb37af
+  env:
+    - name: TEAPOT_LOCAL_USERS
+      value: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
   volumes:
     - name: certs
       secret:
@@ -989,14 +991,10 @@ teapot2:
     - name: trust
       mountPath: /etc/grid-security/certificates
       readOnly: true
-    # Storm-WebDAV application.yml + storage area
+    # Storm-WebDAV application.yml.template
     - name: configs
-      mountPath: /var/lib/teapot/user-teapot/config/application.yml
-      subPath: application.yml
-      readOnly: true
-    - name: configs
-      mountPath: /var/lib/teapot/user-teapot/sa.d/data.properties
-      subPath: data.properties
+      mountPath: /etc/teapot/application.yml.template
+      subPath: application.yml.template
       readOnly: true
     # Patched teapot.py
     - name: patches

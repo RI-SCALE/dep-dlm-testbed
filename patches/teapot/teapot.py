@@ -907,9 +907,9 @@ async def _map_fed_to_local(sub, iss, eduperson_entitlement, preferred_username)
 
     elif mapping == "KEYCLOAK":
         username = preferred_username
-        if not username:
+        if not username or not re.fullmatch(r"[a-z_][a-z0-9_.-]{0,31}", username):
             raise RuntimeError(
-                "User with sub %s has no matching preferred_username; "
+                "User with sub %s has no valid preferred_username; "
                 "cannot determine local username." % sub
             )
         return username, None

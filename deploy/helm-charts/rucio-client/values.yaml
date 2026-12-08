@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client
-  tag: 766076eba70ae540c42ab24fe0035c2a4f01328d
+  tag: 4ec3d427888d4af74ab2677215da64f9e5eb37af
   pullPolicy: IfNotPresent
 
 fullnameOverride: rucio-client
