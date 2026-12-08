@@ -1,0 +1,24 @@
+# rucio/test-xrootd + xrootd-multiuser (built from source: not packaged for el9) — Design-006
+ARG XROOTD_BASE=rucio/test-xrootd@sha256:27d212ec136d6d2ed7029fc445384053acb551805060cae554597a32e6361df4
+ARG MULTIUSER_REF=v2.2.1-1
+
+FROM ${XROOTD_BASE} AS build
+ARG MULTIUSER_REF
+# Exact -devel RPMs of the installed xrootd from Koji (EPEL dropped 5.9.1; xrootd.org has no aarch64)
+RUN ver=$(rpm -q --qf '%{VERSION}' xrootd-server) \
+ && rel=$(rpm -q --qf '%{RELEASE}' xrootd-server) \
+ && arch=$(rpm -q --qf '%{ARCH}' xrootd-server) \
+ && koji="https://kojipkgs.fedoraproject.org/packages/xrootd/${ver}/${rel}/${arch}" \
+ && dnf install -y git cmake gcc-c++ make libcap-devel openssl-devel zlib-devel \
+      "${koji}/xrootd-devel-${ver}-${rel}.${arch}.rpm" \
+      "${koji}/xrootd-client-devel-${ver}-${rel}.${arch}.rpm" \
+      "${koji}/xrootd-server-devel-${ver}-${rel}.${arch}.rpm" \
+ && git clone --depth 1 --branch "${MULTIUSER_REF}" \
+      https://github.com/opensciencegrid/xrootd-multiuser.git /src \
+ && cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release \
+ && cmake --build /build -j"$(nproc)" \
+ && mkdir -p /out && find /build -name 'libXrdMultiuser*.so' -exec cp {} /out/ \;
+
+FROM ${XROOTD_BASE}
+COPY --from=build /out/ /usr/lib64/
+COPY scripts/common/local-accounts.sh /usr/local/bin/local-accounts.sh

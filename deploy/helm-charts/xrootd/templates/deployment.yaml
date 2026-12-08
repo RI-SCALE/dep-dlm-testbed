@@ -30,8 +30,9 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
           env:
-            - name: XRDPORT
-              value: {{ .Values.xrdPort | quote }}
+            {{- with .Values.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           ports:
             - name: xrootd
               containerPort: {{ .Values.xrdPort }}

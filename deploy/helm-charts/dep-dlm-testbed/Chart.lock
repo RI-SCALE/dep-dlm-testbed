@@ -13,10 +13,10 @@ dependencies:
   version: 0.1.0
 - name: xrootd
   repository: file://../xrootd
-  version: 0.1.0
+  version: 0.1.1
 - name: xrootd
   repository: file://../xrootd
-  version: 0.1.0
+  version: 0.1.1
 - name: rucio-client
   repository: file://../rucio-client
   version: 0.1.0
@@ -47,5 +47,5 @@ dependencies:
 - name: dep-dlm-usage-reporter
   repository: oci://ghcr.io/ri-scale/charts
   version: 0.6.0
-digest: sha256:0051300a7212eea37c1646fcd9fa70536bdc95cc257e6690109e4ee16402fb83
-generated: "2026-12-08T10:12:05.345141+01:00"
+digest: sha256:545ff33486e0e276c02379f8bb34acb756631a5b2eae15a87866f5944acab247
+generated: "2026-12-08T11:22:04.380452793Z"

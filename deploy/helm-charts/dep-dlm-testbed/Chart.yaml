@@ -38,12 +38,12 @@ dependencies:
     condition: keycloak.enabled
 
   - name: xrootd
-    version: "0.1.0"
+    version: "0.1.1"
     repository: "file://../xrootd"
     alias: xrd3
     condition: xrd3.enabled
   - name: xrootd
-    version: "0.1.0"
+    version: "0.1.1"
     repository: "file://../xrootd"
     alias: xrd4
     condition: xrd4.enabled

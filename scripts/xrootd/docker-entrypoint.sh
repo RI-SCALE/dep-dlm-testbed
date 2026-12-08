@@ -22,7 +22,13 @@ chown -R xrootd:xrootd /etc/grid-security/xrd || true
 echo "✔ CA trust bundle already prepared by init container"
 
 mkdir -p /data
-chown -R xrootd:xrootd /data || true
+# Local accounts for xrootd-multiuser (stand-in for the site directory, Design-006);
+# images without the helper (e.g. upstream on the validation VM) keep the old ownership.
+if [[ -x /usr/local/bin/local-accounts.sh ]]; then
+    /usr/local/bin/local-accounts.sh /data xrootd
+else
+    chown -R xrootd:xrootd /data || true
+fi
 
 # Check for specific CA hash if needed for debugging
 ls /etc/grid-security/certificates/5fca1cb1* 2>/dev/null || true

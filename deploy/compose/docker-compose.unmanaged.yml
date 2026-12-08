@@ -1,9 +1,12 @@
 services:
   xrd3:
-    image: rucio/test-xrootd@sha256:27d212ec136d6d2ed7029fc445384053acb551805060cae554597a32e6361df4
+    build:
+      context: ${TESTBED_HOST_SOURCE}
+      dockerfile: deploy/compose/Dockerfile.xrootd
     hostname: xrd3
     environment:
       - XRDPORT=1094
+      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts
     ports:
       - "1094:1094"
     networks:
@@ -16,17 +19,20 @@ services:
       - ${TESTBED_HOST_SOURCE}/certs/fc5a8f99.0:/etc/grid-security/certificates/fc5a8f99.0:ro
       - ${TESTBED_HOST_SOURCE}/certs/tls_ca_bundle.pem:/etc/grid-security/certificates/tls_ca_bundle.pem:ro
       - ${TESTBED_HOST_SOURCE}/certs/rucio_ca.pem:/etc/pki/ca-trust/source/anchors/rucio-ca.crt:ro
-      - ${TESTBED_HOST_SOURCE}/configs/xrootd/xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}authdb:/etc/xrootd/authdb:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}scitokens.conf:/etc/xrootd/scitokens.conf:ro
       - ${TESTBED_HOST_SOURCE}/scripts/xrootd/docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
 
   xrd4:
-    image: rucio/test-xrootd@sha256:27d212ec136d6d2ed7029fc445384053acb551805060cae554597a32e6361df4
+    build:
+      context: ${TESTBED_HOST_SOURCE}
+      dockerfile: deploy/compose/Dockerfile.xrootd
     hostname: xrd4
     environment:
       - XRDPORT=1094
+      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts
     ports:
       - "1095:1094"
     networks:
@@ -39,7 +45,7 @@ services:
       - ${TESTBED_HOST_SOURCE}/certs/fc5a8f99.0:/etc/grid-security/certificates/fc5a8f99.0:ro
       - ${TESTBED_HOST_SOURCE}/certs/tls_ca_bundle.pem:/etc/grid-security/certificates/tls_ca_bundle.pem:ro
       - ${TESTBED_HOST_SOURCE}/certs/rucio_ca.pem:/etc/pki/ca-trust/source/anchors/rucio-ca.crt:ro
-      - ${TESTBED_HOST_SOURCE}/configs/xrootd/xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}authdb:/etc/xrootd/authdb:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}scitokens.conf:/etc/xrootd/scitokens.conf:ro
       - ${TESTBED_HOST_SOURCE}/scripts/xrootd/docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
@@ -114,7 +120,7 @@ services:
       dockerfile: deploy/compose/Dockerfile.teapot
     hostname: teapot1
     environment:
-      TEAPOT_LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+      LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
     ports:
       - "8081:8081"
     depends_on:
@@ -160,7 +166,7 @@ services:
       dockerfile: deploy/compose/Dockerfile.teapot
     hostname: teapot2
     environment:
-      TEAPOT_LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+      LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
     ports:
       - "8082:8081"
     depends_on:

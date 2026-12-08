@@ -6,6 +6,11 @@ image:
 
 fullnameOverride: ""
 
+# Extra container env, e.g. LOCAL_USERS (local accounts for xrootd-multiuser)
+env:
+  - name: XRDPORT
+    value: 1094
+
 service:
   type: ClusterIP
   port: 1094

@@ -5,7 +5,7 @@ image:
 
 fullnameOverride: "teapot"
 
-# Extra container env, e.g. TEAPOT_LOCAL_USERS (local accounts for mapping = KEYCLOAK)
+# Extra container env, e.g. LOCAL_USERS (local accounts for mapping = KEYCLOAK)
 env: []
 
 service:

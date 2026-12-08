@@ -1,4 +1,9 @@
 fullnameOverride: xrd3
+env:
+  - name: XRDPORT
+    value: "1094"
+  - name: LOCAL_USERS
+    value: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
 volumes:
   - name: certs
     secret:
