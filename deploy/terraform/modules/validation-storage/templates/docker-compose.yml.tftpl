@@ -1,6 +1,6 @@
 services:
   xrd3:
-    image: rucio/test-xrootd@sha256:27d212ec136d6d2ed7029fc445384053acb551805060cae554597a32e6361df4
+    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
     hostname: xrd3
     environment:
       - XRDPORT=1094
@@ -25,7 +25,7 @@ services:
     restart: unless-stopped
 
   xrd4:
-    image: rucio/test-xrootd@sha256:27d212ec136d6d2ed7029fc445384053acb551805060cae554597a32e6361df4
+    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
     hostname: xrd4
     environment:
       - XRDPORT=1094
@@ -50,10 +50,10 @@ services:
     restart: unless-stopped
 
   teapot1:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:4ec3d427888d4af74ab2677215da64f9e5eb37af
+    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
     hostname: teapot1
     environment:
-      TEAPOT_LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+      LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
     ports:
       - "8081:8081"
     volumes:
@@ -85,10 +85,10 @@ services:
     restart: unless-stopped
 
   teapot2:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:4ec3d427888d4af74ab2677215da64f9e5eb37af
+    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
     hostname: teapot2
     environment:
-      TEAPOT_LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+      LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
     ports:
       - "8082:8081"
     volumes:

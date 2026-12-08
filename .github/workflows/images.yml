@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [teapot, rucio-client]
+        image: [teapot, rucio-client, xrootd]
         arch: [amd64, arm64]
         include:
           - arch: amd64
@@ -60,7 +60,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [teapot, rucio-client]
+        image: [teapot, rucio-client, xrootd]
     runs-on: ubuntu-latest
     permissions:
       contents: read

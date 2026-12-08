@@ -29,6 +29,7 @@ Tags: *(fix)* bug fix, PR-ready · *(propose)* needs upstream discussion · *(lo
 | `fts/cloudStorage.py`, `fts/cloud.py` | `region`, `sigv4_header_mode` via REST *(propose)* |
 | `teapot/teapot.py` | Offline JWT verification (JWKS of the first `trusted_OP`) + audience check instead of `/userinfo` · StoRM process found by its per-user tmpdir · HTTP timeout for the readiness probe *(propose)* · `KEYCLOAK` mapping rejects non-POSIX usernames before `sudo -u` (shell injection) *(fix)* |
 | `deploy/compose/Dockerfile.teapot` | StoRM WebDAV 1.13.0 for RFC 9068 `at+jwt` ([GH-158](https://github.com/italiangrid/storm-webdav/issues/158)) *(propose)* · `acl` for the `/data` default ACL *(local)* |
+| `deploy/compose/Dockerfile.xrootd` | `xrootd-multiuser` 2.2.1 built against the exact XRootD 5.9.1 devel RPMs (Koji; not packaged for EL9) for per-user file ownership *(local)* |
 
 ## Rules
 
@@ -36,6 +37,9 @@ Tags: *(fix)* bug fix, PR-ready · *(propose)* needs upstream discussion · *(lo
   Strip the slash only when building URLs.
 - **Capabilities**: see [design-doc-001](design/design-doc-001-oidc-capability-profiles.md)
   and [ADR-002](adrs/adr-002-store-oidc-capabilities-in-idpsecrets.md).
+- **XRootD user mapping**: `username_claim` alone does not set the request identity;
+  XrdSciTokens only sets `request.name` when a `name_mapfile` rule matches
+  (`configs/xrootd/mapfile.json`, one rule per local account).
 
 ## FTS configuration (`init-testbed.sh`)
 

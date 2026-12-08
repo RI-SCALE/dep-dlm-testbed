@@ -24,7 +24,7 @@ Config reference: [patches.md](patches.md); IdP specifics: [runbook 02](runbooks
 | `invalid_scope` at login | Scope not registered on that issuer's client |
 | 401 at storage | No/wrong `aud`; stale token after Keycloak recreate (new keys); `at+jwt` with StoRM < 1.13 |
 | 403 at storage | Token's entitlement not allowed (authdb `g`, StoRM `jwt-group`); token carries `wlcg.groups`, so StoRM ignores `entitlements` |
-| Teapot 401 "local user … does not exist" | FILE profiles: `sub` missing in `user-mapping.csv`; KEYCLOAK: user not in `TEAPOT_LOCAL_USERS` |
+| Teapot 401 "local user … does not exist" | FILE profiles: `sub` missing in `user-mapping.csv`; KEYCLOAK: user not in `LOCAL_USERS` |
 | OPA 500 | Token without entitlements (should be 403, open issue) |
 | Rule `STUCK`, `NO_SOURCES` | Missing RSE distance or source without bytes |
 | Transfer not using tokens | RSE lacks `oidc_support=True` or scheme isn't `davs`/`https` |

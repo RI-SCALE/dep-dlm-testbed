@@ -121,14 +121,14 @@ voMapEnabled=false
 ```
 
 Local accounts are a stand-in for the site directory: the entrypoint creates
-the users in `TEAPOT_LOCAL_USERS` in a shared `deprucio` group, allows root
+the users in `LOCAL_USERS` in a shared `deprucio` group, allows root
 to `sudo` to them, and sets `/data` to group `deprucio`, setgid, default ACL
 `g::rwx,o::---`. Files land as `<user>:deprucio -rw-rw----`. This is wider
 than the goal (members can modify others' files); the site step replaces it.
 
 **Site** (pending): accounts and project groups synced from the AAI; project
 directories `deprucio:<project>`, mode `3770`, default ACL `group::r-x`,
-`other::---`. Replaces `TEAPOT_LOCAL_USERS` and the entrypoint ACLs.
+`other::---`. Replaces `LOCAL_USERS` and the entrypoint ACLs.
 
 **Logging** (pending): `sub`, `act`, entitlement, UID/GID per request.
 
@@ -142,7 +142,7 @@ directories `deprucio:<project>`, mode `3770`, default ACL `group::r-x`,
 | Teapot `config.ini`, `teapot.py` | `KEYCLOAK` mapping; username validation before `sudo` | done (keycloak) |
 | Teapot `application.yml.template` | per-profile policies rendered per user; `data.properties` dropped | done |
 | Teapot image, entrypoint | `acl`; local accounts, `deprucio` group, setgid/ACL on `/data` | done (stand-in) |
-| Teapot chart | `env` (0.1.1) for `TEAPOT_LOCAL_USERS` | done |
+| Teapot chart | `env` (0.1.1) for `LOCAL_USERS` | done |
 | Test tokens (`conftest.py`) | `aud:xrd3`/`aud:xrd4` | done |
 | Validation VM (Terraform) | profile `authdb`; Teapot template | done |
 | `xrootd.cfg` | multiuser plugin | pending |
@@ -203,5 +203,5 @@ multiuser, Lustre/POSIX checks, log fields.
 - XRootD release in production: are all options above supported there?
 - Teapot upstream inactive since 0.23.0: we own the image and patches;
   StoRM WebDAV is upgraded independently (`STORM_VERSION`).
-- `TEAPOT_LOCAL_USERS` is static: a new user needs a redeploy until the site
+- `LOCAL_USERS` is static: a new user needs a redeploy until the site
   directory is synced (step 3).

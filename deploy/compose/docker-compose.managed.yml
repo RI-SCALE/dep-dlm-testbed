@@ -1,9 +1,12 @@
 services:
   xrd3:
-    image: rucio/test-xrootd@sha256:27d212ec136d6d2ed7029fc445384053acb551805060cae554597a32e6361df4
+    build:
+      context: ${TESTBED_HOST_SOURCE}
+      dockerfile: deploy/compose/Dockerfile.xrootd
     hostname: xrd3
     environment:
       - XRDPORT=1094
+      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts
     ports:
       - "1094:1094"
     networks:
@@ -16,17 +19,21 @@ services:
       - ${TESTBED_HOST_SOURCE}/certs/9f727ac7.0:/etc/grid-security/certificates/9f727ac7.0:ro
       - ${TESTBED_HOST_SOURCE}/certs/fc5a8f99.0:/etc/grid-security/certificates/fc5a8f99.0:ro
       - ${TESTBED_HOST_SOURCE}/certs/rucio_ca.pem:/etc/pki/ca-trust/source/anchors/rucio-ca.crt:ro
-      - ${TESTBED_HOST_SOURCE}/configs/xrootd/xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}authdb:/etc/xrootd/authdb:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}scitokens.conf:/etc/xrootd/scitokens.conf:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/mapfile.json:/etc/xrootd/mapfile.json:ro
       - ${TESTBED_HOST_SOURCE}/scripts/xrootd/docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
 
   xrd4:
-    image: rucio/test-xrootd@sha256:27d212ec136d6d2ed7029fc445384053acb551805060cae554597a32e6361df4
+    build:
+      context: ${TESTBED_HOST_SOURCE}
+      dockerfile: deploy/compose/Dockerfile.xrootd
     hostname: xrd4
     environment:
       - XRDPORT=1094
+      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts
     ports:
       - "1095:1094"
     networks:
@@ -39,9 +46,10 @@ services:
       - ${TESTBED_HOST_SOURCE}/certs/9f727ac7.0:/etc/grid-security/certificates/9f727ac7.0:ro
       - ${TESTBED_HOST_SOURCE}/certs/fc5a8f99.0:/etc/grid-security/certificates/fc5a8f99.0:ro
       - ${TESTBED_HOST_SOURCE}/certs/rucio_ca.pem:/etc/pki/ca-trust/source/anchors/rucio-ca.crt:ro
-      - ${TESTBED_HOST_SOURCE}/configs/xrootd/xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}authdb:/etc/xrootd/authdb:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}scitokens.conf:/etc/xrootd/scitokens.conf:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/mapfile.json:/etc/xrootd/mapfile.json:ro
       - ${TESTBED_HOST_SOURCE}/scripts/xrootd/docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
 
@@ -114,7 +122,7 @@ services:
       dockerfile: deploy/compose/Dockerfile.teapot
     hostname: teapot1
     environment:
-      TEAPOT_LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+      LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
     ports:
       - "8081:8081"
     depends_on:
@@ -160,7 +168,7 @@ services:
       dockerfile: deploy/compose/Dockerfile.teapot
     hostname: teapot2
     environment:
-      TEAPOT_LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+      LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
     ports:
       - "8082:8081"
     depends_on:
@@ -300,7 +308,7 @@ services:
       retries: 20
 
   rucio-client:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:4ec3d427888d4af74ab2677215da64f9e5eb37af
+    image: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
     hostname: rucio-client
     depends_on:
       rucio-server:
