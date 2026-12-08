@@ -147,13 +147,10 @@ resource "google_compute_instance" "this" {
         teapot_idp_name  = var.teapot_idp_name
         teapot_audiences = var.teapot_audiences
       })
-      teapot_application_yml = templatefile("${path.module}/templates/teapot-application.yml.tftpl", {
+      teapot_application_yml_template = templatefile("${path.module}/templates/teapot-application.yml.template.tftpl", {
         oidc_issuer      = var.oidc_issuer
         oidc_issuer_name = var.oidc_issuer_name
         teapot_audiences = var.teapot_audiences
-      })
-      teapot_data_properties = templatefile("${path.module}/templates/teapot-data-properties.tftpl", {
-        oidc_issuer = var.oidc_issuer
       })
       teapot_user_mapping_csv = trimspace(templatefile("${path.module}/templates/teapot-user-mapping.csv.tftpl", {
         teapot_extra_subs = var.teapot_extra_subs

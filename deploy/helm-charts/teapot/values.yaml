@@ -1,9 +1,12 @@
 image:
   repository: ghcr.io/ri-scale/dep-dlm-testbed/teapot
-  tag: 766076eba70ae540c42ab24fe0035c2a4f01328d
+  tag: 4ec3d427888d4af74ab2677215da64f9e5eb37af
   pullPolicy: IfNotPresent
 
 fullnameOverride: "teapot"
+
+# Extra container env, e.g. TEAPOT_LOCAL_USERS (local accounts for mapping = KEYCLOAK)
+env: []
 
 service:
   type: ClusterIP

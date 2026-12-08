@@ -61,13 +61,13 @@ dependencies:
     condition: rucio-daemons.enabled
 
   - name: teapot
-    version: "0.1.0"
+    version: "0.1.1"
     repository: "file://../teapot"
     alias: teapot1
     condition: teapot1.enabled
 
   - name: teapot
-    version: "0.1.0"
+    version: "0.1.1"
     repository: "file://../teapot"
     alias: teapot2
     condition: teapot2.enabled

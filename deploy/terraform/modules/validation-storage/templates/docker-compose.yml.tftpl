@@ -50,8 +50,10 @@ services:
     restart: unless-stopped
 
   teapot1:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:766076eba70ae540c42ab24fe0035c2a4f01328d
+    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:4ec3d427888d4af74ab2677215da64f9e5eb37af
     hostname: teapot1
+    environment:
+      TEAPOT_LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
     ports:
       - "8081:8081"
     volumes:
@@ -75,17 +77,18 @@ services:
       - /etc/validation-storage/certs/fc5a8f99.signing_policy:/etc/grid-security/certificates/fc5a8f99.signing_policy:ro
       - /etc/validation-storage/certs/35105088.0:/etc/grid-security/certificates/35105088.0:ro
       - /etc/validation-storage/certs/35105088.signing_policy:/etc/grid-security/certificates/35105088.signing_policy:ro
-      - /etc/validation-storage/config/teapot/application.yml:/var/lib/teapot/user-teapot/config/application.yml:ro
-      - /etc/validation-storage/config/teapot/data.properties:/var/lib/teapot/user-teapot/sa.d/data.properties:ro
       - /etc/validation-storage/config/teapot/user-mapping.csv:/etc/teapot/user-mapping.csv:ro
       - /etc/validation-storage/config/teapot/logback.xml:/etc/teapot/logback.xml:ro
+      - /etc/validation-storage/config/teapot/application.yml.template:/etc/teapot/application.yml.template:ro
       - /etc/validation-storage/patches/teapot/teapot.py:/usr/share/teapot/teapot.py:ro
       - teapot1-data:/data
     restart: unless-stopped
 
   teapot2:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:766076eba70ae540c42ab24fe0035c2a4f01328d
+    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:4ec3d427888d4af74ab2677215da64f9e5eb37af
     hostname: teapot2
+    environment:
+      TEAPOT_LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
     ports:
       - "8082:8081"
     volumes:
@@ -109,10 +112,9 @@ services:
       - /etc/validation-storage/certs/fc5a8f99.signing_policy:/etc/grid-security/certificates/fc5a8f99.signing_policy:ro
       - /etc/validation-storage/certs/35105088.0:/etc/grid-security/certificates/35105088.0:ro
       - /etc/validation-storage/certs/35105088.signing_policy:/etc/grid-security/certificates/35105088.signing_policy:ro
-      - /etc/validation-storage/config/teapot/application.yml:/var/lib/teapot/user-teapot/config/application.yml:ro
-      - /etc/validation-storage/config/teapot/data.properties:/var/lib/teapot/user-teapot/sa.d/data.properties:ro
       - /etc/validation-storage/config/teapot/user-mapping.csv:/etc/teapot/user-mapping.csv:ro
       - /etc/validation-storage/config/teapot/logback.xml:/etc/teapot/logback.xml:ro
+      - /etc/validation-storage/config/teapot/application.yml.template:/etc/teapot/application.yml.template:ro
       - /etc/validation-storage/patches/teapot/teapot.py:/usr/share/teapot/teapot.py:ro
       - teapot2-data:/data
     restart: unless-stopped

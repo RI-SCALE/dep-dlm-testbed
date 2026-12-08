@@ -1,0 +1,30 @@
+oauth:
+  enable-oidc: true
+  issuers:
+  - name:
+    issuer:
+%{ if length(teapot_audiences) > 0 ~}
+    audiences:
+%{ for aud in teapot_audiences ~}
+    - ${aud}
+%{ endfor ~}
+%{ endif ~}
+
+storm:
+  authz:
+    policies:
+    - sa:
+      actions: [all]
+      effect: permit
+      description: Grant full access to ${oidc_issuer_name} tokens
+      paths: ["/**"]
+      principals:
+      - type: jwt-issuer
+        params:
+          iss:
+    - sa:
+      actions: [all]
+      effect: deny
+      paths: ["/**"]
+      principals:
+      - type: anyone

@@ -80,13 +80,9 @@ cat > "$CONFIG_DIR/teapot/config.ini" <<'TEAPOTCFG_EOF'
 ${teapot_config_ini}
 TEAPOTCFG_EOF
 
-cat > "$CONFIG_DIR/teapot/application.yml" <<'TEAPOTAPP_EOF'
-${teapot_application_yml}
+cat > "$CONFIG_DIR/teapot/application.yml.template" <<'TEAPOTAPP_EOF'
+${teapot_application_yml_template}
 TEAPOTAPP_EOF
-
-cat > "$CONFIG_DIR/teapot/data.properties" <<'TEAPOTDATA_EOF'
-${teapot_data_properties}
-TEAPOTDATA_EOF
 
 cat > "$CONFIG_DIR/teapot/user-mapping.csv" <<'TEAPOTMAP_EOF'
 ${teapot_user_mapping_csv}

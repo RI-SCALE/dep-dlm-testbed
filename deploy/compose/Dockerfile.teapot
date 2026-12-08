@@ -5,7 +5,7 @@ ARG TEAPOT_REPO=https://github.com/interTwin-eu/teapot.git
 ARG TEAPOT_REF=main
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    adduser curl ca-certificates openssl python3 \
+    adduser curl ca-certificates openssl python3 acl \
     openjdk-21-jre-headless sudo \
     git debhelper dh-python python3-pip wget rpm2cpio cpio build-essential \
     && rm -rf /var/lib/apt/lists/*
