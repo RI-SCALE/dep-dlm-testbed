@@ -8,19 +8,20 @@
 # WP4 ODRL policy repository — read-only client (client_credentials, policies:read)
 ODRL_CLIENT_ID     ?= 39b16c41-267f-46a8-984d-6adea53a7f0b
 ODRL_CLIENT_SECRET ?=
+FLOW ?= client
 
 ## AuthN / AuthZ
 
 .PHONY: verify-idp-token
-verify-idp-token: ## Verify OIDC token flow for SCOPE_PROFILE. Needs OIDC_CLIENT_SECRET.
+verify-idp-token: ## Verify IdP token features for SCOPE_PROFILE (FLOW=client|code). Needs OIDC_CLIENT_SECRET.
 	@case "$(SCOPE_PROFILE)" in \
 	  egi-dev) \
-	    scripts/verify-idp-token.sh \
+	    scripts/verify-idp-token.sh $(FLOW) \
 	      --issuer https://aai-dev.egi.eu/auth/realms/egi \
 	      --client-id 699e9e29-29e8-4220-8863-5306d8a7feb8 \
-	      --scope "openid profile eduperson_entitlement offline_access read:/ write:/" ;; \
+	      --scope "$(if $(filter code,$(FLOW)),openid profile entitlements,openid profile entitlements offline_access read:/ write:/)" ;; \
 	  ls-aai-dev) \
-	    scripts/verify-idp-token.sh \
+	    scripts/verify-idp-token.sh $(FLOW) \
 	      --issuer https://login.aai.lifescience-ri.eu/oidc/ \
 	      --client-id 4ff05c0b-1d83-42b7-a00a-8bd162df4165 \
 	      --scope "openid profile email offline_access eduperson_entitlement" ;; \

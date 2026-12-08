@@ -1,4 +1,24 @@
 #!/usr/bin/env bash
+# Verify an IdP's token features and show the claims storage endpoints see.
+#
+# Usage:
+#   scripts/verify-idp-token.sh [client|code] [--issuer URL] [--client-id ID]
+#                               [--scope "S"] [--resources "R1 R2"]
+#
+#   client (default)  service token (client_credentials): claims and userinfo,
+#                     resource= -> aud, token exchange, refresh grant,
+#                     token exchange -> refresh_token
+#   code              user token (authorization code + PKCE; browser login,
+#                     local listener on the redirect port): claims and userinfo,
+#                     resource= -> aud if --resources is given
+#
+# Defaults come from envs/<profile>.env (OIDC_ISSUER, OIDC_CLIENT_ID,
+# OIDC_CLIENT_SECRET, OIDC_EXPECTED_SCOPE); flags override them.
+# Env: REDIRECT_URI (code; must be registered on the client, nothing may
+# listen on its port; default http://localhost:8090/auth/oidc_redirect),
+# MASK=0 shows sub/email/voperson_id (local use only).
+# Never prints tokens or secrets. Ends with a feature summary (also written
+# to $GITHUB_STEP_SUMMARY in GitHub Actions). Exits 1 if no token is issued.
 set -euo pipefail
 
 # ── Global Config ───────────────────────────────────────────────────────────
@@ -6,22 +26,28 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=common.sh disable=SC1091
 source "${SCRIPT_DIR}/common.sh"
 
-ISSUER=""
-CID=""
+MODE=client
+ISSUER="${OIDC_ISSUER:-}"
+CID="${OIDC_CLIENT_ID:-}"
 CSECRET="${OIDC_CLIENT_SECRET:-}"
-SCOPE="openid"
+SCOPE="${OIDC_EXPECTED_SCOPE:-openid}"
 # Defaults match this testbed's example RSE audiences (conftest.py's
 # _rse_resource() pattern) — override with --resources for a different set.
 RESOURCES="https://fts.example.org/ https://xrd3.example.org/ https://xrd4.example.org/ https://teapot1.example.org/ https://teapot2.example.org/"
+RESOURCES_SET=0
+REDIR="${REDIRECT_URI:-http://localhost:8090/auth/oidc_redirect}"
+MASK="${MASK:-1}"
+POSIX_RE='^[a-z_][a-z0-9_.-]{0,31}$'
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --issuer)         ISSUER="$2"; shift 2 ;;
-    --client-id)       CID="$2"; shift 2 ;;
-    --client-secret)   warn "passing secrets via --client-secret is visible in shell history/process list — prefer \$OIDC_CLIENT_SECRET"; CSECRET="$2"; shift 2 ;;
-    --scope)           SCOPE="$2"; shift 2 ;;
-    --resources)       RESOURCES="$2"; shift 2 ;;
-    -h|--help)         grep '^#' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    client|code)     MODE="$1"; shift ;;
+    --issuer)        ISSUER="$2"; shift 2 ;;
+    --client-id)     CID="$2"; shift 2 ;;
+    --client-secret) warn "passing secrets via --client-secret is visible in shell history/process list — prefer \$OIDC_CLIENT_SECRET"; CSECRET="$2"; shift 2 ;;
+    --scope)         SCOPE="$2"; shift 2 ;;
+    --resources)     RESOURCES="$2"; RESOURCES_SET=1; shift 2 ;;
+    -h|--help)       sed -n '2,/^set -euo/s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -30,228 +56,287 @@ read -r -a RESOURCE_ARR <<< "$RESOURCES"
 RESOURCE_1="${RESOURCE_ARR[0]}"
 RESOURCE_2="${RESOURCE_ARR[1]:-${RESOURCE_ARR[0]}}"
 
-TOKEN_URL=""   # set by resolve_token_endpoint, consumed by every test_* block
-USERINFO_URL="" # set by resolve_token_endpoint, consumed by test_userinfo_entitlements
+TOKEN_URL=""; AUTH_URL=""; USERINFO_URL=""; TMP_OUT=""
+SUMMARY=""; SUMMARY_MD=""; STATUS=0
+
+# ── Helpers ─────────────────────────────────────────────────────────────────
+
+result() {
+  SUMMARY+="$(printf '  %-42s %s' "$1" "$2")"$'\n'
+  SUMMARY_MD+="| $1 | \`${2//|/\\|}\` |"$'\n'
+}
+
+post() { curl -sS -u "${CID}:${CSECRET}" "$@" "$TOKEN_URL"; }
+
+field() { jq -r --arg k "$1" '.[$k] // empty' <<<"$2" 2>/dev/null || true; }
+
+err_of() { jq -c '{error, error_description}' <<<"$1" 2>/dev/null || echo "${1:0:300}"; }
+
+b64json() {
+  python3 -I -c 'import sys,json,base64; p=sys.argv[1]; p+="="*(-len(p)%4); print(json.dumps(json.loads(base64.urlsafe_b64decode(p))))' "$1" 2>/dev/null
+}
+
+jwt_part() { # $1 token, $2 index (0 header, 1 claims); prints JSON or nothing
+  local parts; IFS=. read -r -a parts <<<"$1"
+  if [[ ${#parts[@]} -eq 3 ]]; then b64json "${parts[$2]}" || true; fi
+}
+
+mask() {
+  if [[ "$MASK" = 1 ]]; then
+    jq '(.. | objects | select(has("sub")) | .sub) |= "<sub>"
+        | (.. | objects | select(has("email")) | .email) |= "<email>"
+        | (.. | objects | select(has("voperson_id")) | .voperson_id) |= "<voperson_id>"'
+  else jq .; fi
+}
+
+aud_has() { # $1 claims JSON, $2 resource
+  jq -e --arg r "$2" '(.aud // []) | (if type == "array" then . else [.] end) | index($r) != null' <<<"$1" >/dev/null 2>&1
+}
+
+uri() { jq -rn --arg v "$1" '$v|@uri'; }
+
+USERINFO_JSON="{}"
+fetch_userinfo() { # $1 access token; prints userinfo, sets USERINFO_JSON
+  local ui meta up
+  USERINFO_JSON="{}"
+  [[ -n "$USERINFO_URL" ]] || { echo "(no userinfo_endpoint)"; return 0; }
+  ui=$(curl -sS -w '\nHTTP %{http_code} %{content_type}' -H "Authorization: Bearer $1" "$USERINFO_URL")
+  meta=${ui##*$'\n'}; ui=${ui%$'\n'HTTP*}
+  echo "($meta)"
+  if jq -e 'type == "object"' >/dev/null 2>&1 <<<"$ui"; then
+    USERINFO_JSON="$ui"
+  else
+    IFS=. read -r _ up _ <<<"$ui"
+    if [[ -n "${up:-}" ]] && b64json "$up" >/dev/null; then
+      echo "(signed JWT userinfo)"; USERINFO_JSON="$(b64json "$up")"
+    else
+      echo "${ui:0:300}"; return 0
+    fi
+  fi
+  mask <<<"$USERINFO_JSON"
+}
+
+claim_features() { # $1 label, $2 header JSON, $3 claims JSON, $4 userinfo JSON
+  local src json ents user posix
+  result "$1: typ" "$(jq -r '.typ // "-"' <<<"$2")"
+  result "$1: wlcg.ver" "$(jq -r '.["wlcg.ver"] // "missing"' <<<"$3")"
+  result "$1: aud" "$(jq -c '.aud // "missing"' <<<"$3")"
+  for src in token userinfo; do
+    if [[ $src = token ]]; then json="$3"; else json="$4"; fi
+    ents=$(jq -r '(.entitlements // .eduperson_entitlement // []) | if type == "string" then [.] else . end | length' <<<"$json")
+    user=$(jq -r '.preferred_username // empty' <<<"$json")
+    posix="missing"
+    if [[ -n "$user" ]]; then
+      if [[ "$user" =~ $POSIX_RE ]]; then posix="POSIX-safe (${#user} chars)"; else posix="not POSIX-safe (${#user} chars)"; fi
+    fi
+    result "$1: entitlements in $src" "$ents"
+    result "$1: preferred_username in $src" "$posix"
+  done
+}
+
+show_token() { # $1 label, $2 token response; prints claims and userinfo, records features
+  local at header claims
+  at=$(field access_token "$2")
+  echo "granted scope: $(field scope "$2")"
+  header=$(jwt_part "$at" 0); claims=$(jwt_part "$at" 1)
+  if [[ -z "$claims" ]]; then
+    echo "access token is opaque (not a JWT)"; result "$1: access token" "opaque"
+    header="{}"; claims="{}"
+  else
+    echo "-- header";   jq . <<<"$header"
+    echo "-- claims";   mask <<<"$claims"
+  fi
+  echo "-- userinfo"; fetch_userinfo "$at"
+  claim_features "$1" "$header" "$claims" "$USERINFO_JSON"
+}
 
 # ── Logic Blocks ────────────────────────────────────────────────────────────
 
 validate_args() {
-  [[ -n "$ISSUER" ]]  || die "--issuer is required"
-  [[ -n "$CID" ]]     || die "--client-id is required"
-  [[ -n "$CSECRET" ]] || die "client secret required, via --client-secret or \$OIDC_CLIENT_SECRET"
+  [[ -n "$ISSUER" ]] || die "--issuer or \$OIDC_ISSUER is required"
+  [[ -n "$CID" ]]    || die "--client-id or \$OIDC_CLIENT_ID is required"
+  if [[ -z "$CSECRET" ]]; then read -rsp "Client secret: " CSECRET; echo; fi
+  [[ -n "$CSECRET" ]] || die "client secret required"
 }
 
-resolve_token_endpoint() {
+resolve_endpoints() {
   local discovery
-  discovery=$(curl -s "${ISSUER%/}/.well-known/openid-configuration")
-  TOKEN_URL=$(echo "$discovery" | python3 -c "
-import sys, json
-d = json.load(sys.stdin)
-print(d['token_endpoint'])
-")
-  USERINFO_URL=$(echo "$discovery" | python3 -c "import sys, json; print(json.load(sys.stdin).get('userinfo_endpoint', ''))")
-  [[ -n "$TOKEN_URL" ]] || die "could not resolve token_endpoint from ${ISSUER}/.well-known/openid-configuration"
+  discovery=$(curl -fsS "${ISSUER%/}/.well-known/openid-configuration") \
+    || die "could not fetch ${ISSUER%/}/.well-known/openid-configuration"
+  TOKEN_URL=$(field token_endpoint "$discovery")
+  AUTH_URL=$(field authorization_endpoint "$discovery")
+  USERINFO_URL=$(field userinfo_endpoint "$discovery")
+  [[ -n "$TOKEN_URL" ]] || die "no token_endpoint in discovery"
   log "TOKEN_URL=$TOKEN_URL"
 }
 
-# 1. client_credentials — does it work at all?
-test_client_credentials_baseline() {
+# 1. client_credentials — claims, userinfo
+test_client_credentials() {
   echo "=== 1. client_credentials ==="
   local resp
-  resp=$(curl -s -u "${CID}:${CSECRET}" \
-    -d 'grant_type=client_credentials' \
-    -d "scope=${SCOPE}" \
-    "$TOKEN_URL")
-  echo "$resp" | python3 -m json.tool
-  echo "$resp" | python3 -c "import sys,json; sys.exit(0 if 'access_token' in json.load(sys.stdin) else 1)" \
-    || { warn "client_credentials FAILED — stopping here, tests 2/3 need a working token first"; exit 1; }
+  resp=$(post --data-urlencode grant_type=client_credentials --data-urlencode "scope=${SCOPE}")
+  if [[ -z "$(field access_token "$resp")" ]]; then
+    result "client_credentials" "FAILED $(err_of "$resp")"
+    warn "client_credentials FAILED: $(err_of "$resp")"; STATUS=1; return 1
+  fi
+  result "client_credentials" "ok"
+  show_token "service" "$resp"
 }
 
 # 2. client_credentials + resource= — does aud reflect it?
-test_client_credentials_resource_audience() {
-  echo
-  echo "=== 2. client_credentials + resource=${RESOURCE_1} ==="
-  local resp token
-  resp=$(curl -s -u "${CID}:${CSECRET}" \
-    -d 'grant_type=client_credentials' \
-    -d "scope=${SCOPE}" \
-    -d "resource=${RESOURCE_1}" \
-    "$TOKEN_URL")
-  token=$(echo "$resp" | python3 -c "import sys,json;print(json.load(sys.stdin).get('access_token',''))")
-  if [[ -z "$token" ]]; then
-    warn "resource= request FAILED: $resp"
-    return 0
-  fi
-  python3 -c "
-import base64, json
-p = '$token'.split('.')[1]; p += '=' * (-len(p) % 4)
-claims = json.loads(base64.urlsafe_b64decode(p))
-print(json.dumps(claims, indent=2))
-print('aud reflects resource=:', 'aud' in claims and '$RESOURCE_1' in claims.get('aud', []) if isinstance(claims.get('aud'), list) else claims.get('aud') == '$RESOURCE_1')
-"
+test_resource_audience() {
+  echo; echo "=== 2. client_credentials + resource=${RESOURCE_1} ==="
+  local resp claims
+  resp=$(post --data-urlencode grant_type=client_credentials --data-urlencode "scope=${SCOPE}" \
+              --data-urlencode "resource=${RESOURCE_1}")
+  claims=$(jwt_part "$(field access_token "$resp")" 1)
+  if [[ -z "$claims" ]]; then result "resource= (client_credentials)" "FAILED $(err_of "$resp")"; return 0; fi
+  echo "aud: $(jq -c '.aud // "missing"' <<<"$claims")"
+  if aud_has "$claims" "$RESOURCE_1"; then result "resource= -> aud" "yes"; else result "resource= -> aud" "no"; fi
 }
 
-# 3. token-exchange, if enabled on this client
-test_token_exchange_access_token() {
-  echo
-  echo "=== 3. token-exchange (${RESOURCE_1} -> ${RESOURCE_2}) ==="
-  local subject_resp subject_token exchange_resp
-  subject_resp=$(curl -s -u "${CID}:${CSECRET}" \
-    -d 'grant_type=client_credentials' \
-    -d "resource=${RESOURCE_1}" \
-    -d 'scope=openid' \
-    "$TOKEN_URL")
-  subject_token=$(echo "$subject_resp" | python3 -c "import sys,json;print(json.load(sys.stdin).get('access_token',''))")
-  if [[ -z "$subject_token" ]]; then
-    warn "subject token mint FAILED: $subject_resp"
-    return 0
-  fi
-  exchange_resp=$(curl -s -u "${CID}:${CSECRET}" \
-    -d 'grant_type=urn:ietf:params:oauth:grant-type:token-exchange' \
-    -d "subject_token=${subject_token}" \
-    -d 'subject_token_type=urn:ietf:params:oauth:token-type:access_token' \
-    -d 'requested_token_type=urn:ietf:params:oauth:token-type:access_token' \
-    -d "resource=${RESOURCE_2}" \
-    -d 'scope=openid' \
-    "$TOKEN_URL")
-  echo "$exchange_resp" | python3 -c "
-import sys, json, base64
-resp = json.load(sys.stdin)
-if 'access_token' not in resp:
-    print('EXCHANGE FAILED:', json.dumps(resp, indent=2)); sys.exit(0)
-t = resp['access_token']
-p = t.split('.')[1]; p += '=' * (-len(p) % 4)
-claims = json.loads(base64.urlsafe_b64decode(p))
-print(json.dumps(claims, indent=2))
-aud = claims.get('aud')
-ok = aud == '$RESOURCE_2' or (isinstance(aud, list) and '$RESOURCE_2' in aud)
-print('aud reflects resource=:', ok)
-"
+# 3. token exchange (access token) — aud and act of the exchanged token
+test_token_exchange() {
+  echo; echo "=== 3. token exchange (${RESOURCE_1} -> ${RESOURCE_2}) ==="
+  local subject resp claims
+  subject=$(field access_token "$(post --data-urlencode grant_type=client_credentials \
+              --data-urlencode "scope=${SCOPE}" --data-urlencode "resource=${RESOURCE_1}")")
+  [[ -n "$subject" ]] || { result "token exchange" "skipped (no subject token)"; return 0; }
+  resp=$(post --data-urlencode grant_type=urn:ietf:params:oauth:grant-type:token-exchange \
+              --data-urlencode "subject_token=${subject}" \
+              --data-urlencode subject_token_type=urn:ietf:params:oauth:token-type:access_token \
+              --data-urlencode requested_token_type=urn:ietf:params:oauth:token-type:access_token \
+              --data-urlencode "resource=${RESOURCE_2}" --data-urlencode "scope=${SCOPE}")
+  claims=$(jwt_part "$(field access_token "$resp")" 1)
+  if [[ -z "$claims" ]]; then result "token exchange" "FAILED $(err_of "$resp")"; return 0; fi
+  mask <<<"$claims"
+  result "token exchange" "ok"
+  if aud_has "$claims" "$RESOURCE_2"; then result "token exchange: resource= -> aud" "yes"; else result "token exchange: resource= -> aud" "no"; fi
+  result "token exchange: act" "$(jq -c '.act // "missing"' <<<"$claims")"
 }
 
-# 4. refresh_token grant — does it work, and does aud/resource carry over?
-test_refresh_token_grant() {
-  echo
-  echo "=== 4. refresh_token grant (resource=${RESOURCE_1}) ==="
-  local cc_resp refresh_token refresh_resp token
-  cc_resp=$(curl -s -u "${CID}:${CSECRET}" \
-    -d 'grant_type=client_credentials' \
-    -d "scope=${SCOPE} offline_access" \
-    -d "resource=${RESOURCE_1}" \
-    "$TOKEN_URL")
-  refresh_token=$(echo "$cc_resp" | python3 -c "import sys,json;print(json.load(sys.stdin).get('refresh_token',''))")
-  if [[ -z "$refresh_token" ]]; then
-    warn "No refresh_token returned from client_credentials+offline_access."
-    return 0
-  fi
-  refresh_resp=$(curl -s -u "${CID}:${CSECRET}" \
-    -d 'grant_type=refresh_token' \
-    -d "refresh_token=${refresh_token}" \
-    -d "resource=${RESOURCE_1}" \
-    "$TOKEN_URL")
-  token=$(echo "$refresh_resp" | python3 -c "import sys,json;print(json.load(sys.stdin).get('access_token',''))")
-  if [[ -z "$token" ]]; then
-    warn "refresh_token grant FAILED: $refresh_resp"
-    return 0
-  fi
-  python3 -c "
-import base64, json
-p = '$token'.split('.')[1]; p += '=' * (-len(p) % 4)
-claims = json.loads(base64.urlsafe_b64decode(p))
-print(json.dumps(claims, indent=2))
-print('aud reflects resource= after refresh:', 'aud' in claims and '$RESOURCE_1' in claims.get('aud', []) if isinstance(claims.get('aud'), list) else claims.get('aud') == '$RESOURCE_1')
-"
+# 4. refresh_token grant — does aud carry over?
+test_refresh_grant() {
+  echo; echo "=== 4. refresh_token grant (resource=${RESOURCE_1}) ==="
+  local rt resp claims
+  rt=$(field refresh_token "$(post --data-urlencode grant_type=client_credentials \
+         --data-urlencode "scope=${SCOPE} offline_access" --data-urlencode "resource=${RESOURCE_1}")")
+  [[ -n "$rt" ]] || { result "refresh token (client_credentials)" "not issued"; return 0; }
+  resp=$(post --data-urlencode grant_type=refresh_token --data-urlencode "refresh_token=${rt}" \
+              --data-urlencode "resource=${RESOURCE_1}")
+  claims=$(jwt_part "$(field access_token "$resp")" 1)
+  if [[ -z "$claims" ]]; then result "refresh grant" "FAILED $(err_of "$resp")"; return 0; fi
+  result "refresh grant" "ok"
+  if aud_has "$claims" "$RESOURCE_1"; then result "refresh grant: aud kept" "yes"; else result "refresh grant: aud kept" "no"; fi
 }
 
-# 5. token-exchange requesting a refresh_token as output — the actual
-#    original question (distinct from test 4's ordinary refresh grant).
-test_token_exchange_refresh_token() {
-  echo
-  echo "=== 5. token-exchange requesting requested_token_type=refresh_token ==="
-  local subject_resp subject_token exchange_resp
-  subject_resp=$(curl -s -u "${CID}:${CSECRET}" \
-    -d 'grant_type=client_credentials' \
-    -d "resource=${RESOURCE_1}" \
-    -d 'scope=openid' \
-    "$TOKEN_URL")
-  subject_token=$(echo "$subject_resp" | python3 -c "import sys,json;print(json.load(sys.stdin).get('access_token',''))")
-  if [[ -z "$subject_token" ]]; then
-    warn "subject token mint FAILED: $subject_resp"
-    return 0
+# 5. token exchange requesting a refresh_token
+test_exchange_refresh_token() {
+  echo; echo "=== 5. token exchange -> refresh_token ==="
+  local subject resp
+  subject=$(field access_token "$(post --data-urlencode grant_type=client_credentials \
+              --data-urlencode "scope=${SCOPE}" --data-urlencode "resource=${RESOURCE_1}")")
+  [[ -n "$subject" ]] || { result "exchange -> refresh_token" "skipped (no subject token)"; return 0; }
+  resp=$(post --data-urlencode grant_type=urn:ietf:params:oauth:grant-type:token-exchange \
+              --data-urlencode "subject_token=${subject}" \
+              --data-urlencode subject_token_type=urn:ietf:params:oauth:token-type:access_token \
+              --data-urlencode requested_token_type=urn:ietf:params:oauth:token-type:refresh_token \
+              --data-urlencode "resource=${RESOURCE_2}" --data-urlencode "scope=${SCOPE}")
+  if [[ -n "$(field refresh_token "$resp")" ]]; then result "exchange -> refresh_token" "yes"
+  else result "exchange -> refresh_token" "no $(err_of "$resp")"; fi
+}
+
+# 6. authorization code + PKCE — user token, claims, userinfo
+test_authorization_code() {
+  echo "=== 6. authorization code (user token) ==="
+  [[ -n "$AUTH_URL" ]] || die "no authorization_endpoint in discovery"
+  local port verifier challenge state out listener url code got_state err err_desc resp claims
+  port=$(python3 -I -c 'import sys,urllib.parse as u; print(u.urlparse(sys.argv[1]).port or 80)' "$REDIR")
+  if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+    die "port $port is in use; stop that service or set REDIRECT_URI"
   fi
-  exchange_resp=$(curl -s -u "${CID}:${CSECRET}" \
-    -d 'grant_type=urn:ietf:params:oauth:grant-type:token-exchange' \
-    -d "subject_token=${subject_token}" \
-    -d 'subject_token_type=urn:ietf:params:oauth:token-type:access_token' \
-    -d 'requested_token_type=urn:ietf:params:oauth:token-type:refresh_token' \
-    -d "resource=${RESOURCE_2}" \
-    -d 'scope=openid' \
-    "$TOKEN_URL")
-  echo "$exchange_resp" | python3 -m json.tool
-  echo "$exchange_resp" | python3 -c "
-import sys, json
-resp = json.load(sys.stdin)
-if 'refresh_token' in resp:
-    print('refresh_token issued by token-exchange: True')
-elif resp.get('error') == 'invalid_request' and 'requested_token_type' in resp.get('error_description',''):
-    print('requested_token_type=refresh_token NOT SUPPORTED by this deployment')
-else:
-    print('token-exchange for refresh_token FAILED:', json.dumps(resp, indent=2))
-"
+  verifier=$(openssl rand -base64 48 | tr -d '=+/\n' | cut -c1-64)
+  challenge=$(printf %s "$verifier" | openssl dgst -sha256 -binary | openssl base64 | tr '+/' '-_' | tr -d '=\n')
+  state=$(openssl rand -hex 16)
+  out=$(mktemp); TMP_OUT="$out"; trap 'rm -f "${TMP_OUT:-}"' EXIT
+
+  # One-shot local listener that captures ?code= from the redirect
+  python3 -I - "$port" "$out" <<'PY' &
+import sys, http.server, urllib.parse
+port, out = int(sys.argv[1]), sys.argv[2]
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        with open(out, "w") as f:
+            f.write("\n".join(q.get(k, [""])[0] for k in ("code", "state", "error", "error_description")))
+        self.send_response(200); self.send_header("Content-Type", "text/plain"); self.end_headers()
+        self.wfile.write(b"Done, you can close this tab.")
+    def log_message(self, *a): pass
+http.server.HTTPServer(("127.0.0.1", port), H).handle_request()
+PY
+  listener=$!
+
+  url="${AUTH_URL}?response_type=code&client_id=$(uri "$CID")&redirect_uri=$(uri "$REDIR")&scope=$(uri "$SCOPE")&state=${state}&code_challenge=${challenge}&code_challenge_method=S256"
+  [[ "$RESOURCES_SET" = 1 ]] && url="${url}&resource=$(uri "$RESOURCE_1")"
+  echo "Log in in the browser (waiting up to 3 min)..."
+  if command -v open >/dev/null; then open "$url"; else xdg-open "$url" >/dev/null 2>&1 || echo "Open: $url"; fi
+
+  for _ in $(seq 180); do [[ -s "$out" ]] && break; sleep 1; done
+  kill "$listener" 2>/dev/null || true
+  [[ -s "$out" ]] || die "no redirect received"
+  { read -r code; read -r got_state; read -r err; read -r err_desc; } < "$out" || true
+  [[ -z "$err" ]] || { result "authorization code" "FAILED $err ${err_desc}"; STATUS=1; return 1; }
+  [[ "$got_state" = "$state" ]] || die "state mismatch"
+
+  local res_args=()
+  [[ "$RESOURCES_SET" = 1 ]] && res_args=(--data-urlencode "resource=${RESOURCE_1}")
+  resp=$(post --data-urlencode grant_type=authorization_code --data-urlencode "code=${code}" \
+              --data-urlencode "redirect_uri=${REDIR}" --data-urlencode "code_verifier=${verifier}" \
+              ${res_args[@]+"${res_args[@]}"})
+  if [[ -z "$(field access_token "$resp")" ]]; then
+    result "authorization code" "FAILED $(err_of "$resp")"; STATUS=1; return 1
+  fi
+  result "authorization code" "ok"
+  show_token "user" "$resp"
+  if [[ "$RESOURCES_SET" = 1 ]]; then
+    claims=$(jwt_part "$(field access_token "$resp")" 1)
+    if aud_has "$claims" "$RESOURCE_1"; then result "user: resource= -> aud" "yes"; else result "user: resource= -> aud" "no"; fi
+  fi
+  result "user: refresh token issued" "$([[ -n "$(field refresh_token "$resp")" ]] && echo yes || echo no)"
 }
 
-# 6. Authorization code flow can't be scripted — just print how to do it manually.
-print_auth_code_flow_note() {
-  echo
-  echo "=== 6. Authorization code flow — manual, can't be scripted ==="
-  echo "Point RUCIO_CONFIG at the profile's oidc-client.cfg and run 'rucio whoami'"
-  echo "once idpsecrets.json's placeholders are filled in — exercises the browser"
-  echo "login and gives you a real user 'sub' for the profile's user-mapping.csv."
-}
-
-# 7. Entitlements for the client itself — the same lookup as the OPA policy
-#    package (permission.py): access-token claims first, then userinfo.
-test_userinfo_entitlements() {
-  echo
-  echo "=== 7. entitlements for this client (access token, then userinfo) ==="
-  local token
-  token=$(curl -s -u "${CID}:${CSECRET}" \
-    -d 'grant_type=client_credentials' \
-    -d "scope=${SCOPE}" \
-    "$TOKEN_URL" | python3 -c "import sys,json;print(json.load(sys.stdin).get('access_token',''))")
-  [[ -n "$token" ]] || { warn "token mint FAILED"; return 0; }
-  [[ -n "$USERINFO_URL" ]] || { warn "no userinfo_endpoint in discovery"; return 0; }
-  curl -s -H "Authorization: Bearer ${token}" "$USERINFO_URL" | TOKEN="$token" python3 -c "
-import base64, json, os, sys
-p = os.environ['TOKEN'].split('.')[1]; p += '=' * (-len(p) % 4)
-claims = json.loads(base64.urlsafe_b64decode(p))
-try:
-    info = json.load(sys.stdin)
-except ValueError:
-    info = {}
-def ents(d):
-    return d.get('entitlements') or d.get('eduperson_entitlement') or []
-print('sub              :', claims.get('sub'))
-print('token entitlement:', ents(claims) or '-')
-print('userinfo         :', json.dumps(info, indent=2) if info else '(empty or error)')
-found = ents(claims) or ents(info)
-print('entitlement for this client:', bool(found), found or '')
-print('=> ODRL assignee possible' if found else '=> no entitlement: whitelist by iss+sub needed')
-"
+print_summary() {
+  echo; echo "=== Summary (${ISSUER}, ${MODE}) ==="
+  printf '%s' "$SUMMARY"
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    {
+      echo "### IdP token features: \`${ISSUER}\` (${MODE})"
+      echo
+      echo "| Check | Result |"
+      echo "|---|---|"
+      printf '%s' "$SUMMARY_MD"
+      echo
+    } >> "$GITHUB_STEP_SUMMARY"
+  fi
 }
 
 # ── Main Entry Point ────────────────────────────────────────────────────────
 
 main() {
   validate_args
-  resolve_token_endpoint
-  test_client_credentials_baseline
-  test_client_credentials_resource_audience
-  test_token_exchange_access_token
-  test_refresh_token_grant
-  test_token_exchange_refresh_token
-  print_auth_code_flow_note
-  test_userinfo_entitlements
+  resolve_endpoints
+  if [[ "$MODE" = code ]]; then
+    test_authorization_code || true
+  else
+    if test_client_credentials; then
+      test_resource_audience
+      test_token_exchange
+      test_refresh_grant
+      test_exchange_refresh_token
+    fi
+  fi
+  print_summary
+  exit "$STATUS"
 }
 
 main
