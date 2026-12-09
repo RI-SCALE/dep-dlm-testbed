@@ -1,6 +1,6 @@
 services:
   xrd3:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
+    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
     hostname: xrd3
     environment:
       - XRDPORT=1094
@@ -25,7 +25,7 @@ services:
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
 
   xrd4:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
+    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
     hostname: xrd4
     environment:
       - XRDPORT=1094
@@ -113,7 +113,7 @@ services:
       retries: 20
 
   teapot1:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
+    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
     hostname: teapot1
     environment:
       LOCAL_USERS: "${TEAPOT_LOCAL_USERS:-randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio}"
@@ -147,7 +147,6 @@ services:
       - ${TESTBED_HOST_SOURCE}/configs/teapot/${CONFIG_PROFILE_DIR}user-mapping.csv:/etc/teapot/user-mapping.csv:ro
       - ${TESTBED_HOST_SOURCE}/configs/teapot/logback.xml:/etc/teapot/logback.xml:ro
       - ${TESTBED_HOST_SOURCE}/configs/teapot/${CONFIG_PROFILE_DIR}application.yml.template:/etc/teapot/application.yml.template:ro
-      - ${TESTBED_HOST_SOURCE}/patches/teapot/teapot.py:/usr/share/teapot/teapot.py:ro
       - teapot1-data:/data
     healthcheck:
       test: ["CMD", "curl", "-sk", "https://localhost:8081/docs", "-o", "/dev/null", "-w", "%{http_code}"]
@@ -157,7 +156,7 @@ services:
       retries: 10
 
   teapot2:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
+    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
     hostname: teapot2
     environment:
       LOCAL_USERS: "${TEAPOT_LOCAL_USERS:-randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio}"
@@ -191,7 +190,6 @@ services:
       - ${TESTBED_HOST_SOURCE}/configs/teapot/${CONFIG_PROFILE_DIR}user-mapping.csv:/etc/teapot/user-mapping.csv:ro
       - ${TESTBED_HOST_SOURCE}/configs/teapot/logback.xml:/etc/teapot/logback.xml:ro
       - ${TESTBED_HOST_SOURCE}/configs/teapot/${CONFIG_PROFILE_DIR}application.yml.template:/etc/teapot/application.yml.template:ro
-      - ${TESTBED_HOST_SOURCE}/patches/teapot/teapot.py:/usr/share/teapot/teapot.py:ro
       - teapot2-data:/data
     healthcheck:
       test: ["CMD", "curl", "-sk", "https://localhost:8081/docs", "-o", "/dev/null", "-w", "%{http_code}"]
@@ -300,7 +298,7 @@ services:
       retries: 20
 
   rucio-client:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
+    image: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
     hostname: rucio-client
     depends_on:
       rucio-server:

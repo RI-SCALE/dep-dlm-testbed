@@ -153,7 +153,6 @@ services:
       - ${TESTBED_HOST_SOURCE}/configs/teapot/${CONFIG_PROFILE_DIR}user-mapping.csv:/etc/teapot/user-mapping.csv:ro
       - ${TESTBED_HOST_SOURCE}/configs/teapot/logback.xml:/etc/teapot/logback.xml:ro
       - ${TESTBED_HOST_SOURCE}/configs/teapot/${CONFIG_PROFILE_DIR}application.yml.template:/etc/teapot/application.yml.template:ro
-      - ${TESTBED_HOST_SOURCE}/patches/teapot/teapot.py:/usr/share/teapot/teapot.py:ro
       - teapot1-data:/data
     healthcheck:
       test: ["CMD", "curl", "-sk", "https://localhost:8081/docs", "-o", "/dev/null", "-w", "%{http_code}"]
@@ -199,7 +198,6 @@ services:
       - ${TESTBED_HOST_SOURCE}/configs/teapot/${CONFIG_PROFILE_DIR}user-mapping.csv:/etc/teapot/user-mapping.csv:ro
       - ${TESTBED_HOST_SOURCE}/configs/teapot/logback.xml:/etc/teapot/logback.xml:ro
       - ${TESTBED_HOST_SOURCE}/configs/teapot/${CONFIG_PROFILE_DIR}application.yml.template:/etc/teapot/application.yml.template:ro
-      - ${TESTBED_HOST_SOURCE}/patches/teapot/teapot.py:/usr/share/teapot/teapot.py:ro
       - teapot2-data:/data
     healthcheck:
       test: ["CMD", "curl", "-sk", "https://localhost:8081/docs", "-o", "/dev/null", "-w", "%{http_code}"]
@@ -308,7 +306,7 @@ services:
       retries: 20
 
   rucio-client:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
+    image: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
     hostname: rucio-client
     depends_on:
       rucio-server:

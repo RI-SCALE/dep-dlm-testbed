@@ -92,11 +92,6 @@ cat > "$CONFIG_DIR/teapot/logback.xml" <<'TEAPOTLOG_EOF'
 ${teapot_logback_xml}
 TEAPOTLOG_EOF
 
-mkdir -p "$PATCHES_DIR/teapot"
-cat > "$PATCHES_DIR/teapot/teapot.py" <<'TEAPOTPY_EOF'
-${teapot_patch_py}
-TEAPOTPY_EOF
-
 # --- Compose file ----------------------------------------------------------
 # No "version:" key — that's a Compose V1-only relic and unnecessary (and
 # ignored/deprecated-warned-on) under the V2 CLI we run below.

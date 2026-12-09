@@ -8,7 +8,7 @@ ConfigMap in Kubernetes).
 
 - `patches/<component>.manifest` maps each patched file to its upstream path.
 - `make patches` writes unified diffs to `diffs/<component>/` against the pinned
-  refs in the Makefile (`RUCIO_REF`, `FTS_REST_REF`, `TEAPOT_REF`). Each ref
+  refs in the Makefile (`RUCIO_REF`, `FTS_REST_REF`). Each ref
   **must match the image** the file is mounted into.
 - `make patches-check` fails CI if a patched file changed without regenerated diffs.
 
@@ -27,7 +27,6 @@ Tags: *(fix)* bug fix, PR-ready · *(propose)* needs upstream discussion · *(lo
 | `fts/tokenproviders.py` | Issuer stored as given · client secret no longer logged *(fix)* |
 | `fts/JobBuilder.py` | Token on one side, cloud-storage keys on the other *(propose)* |
 | `fts/cloudStorage.py`, `fts/cloud.py` | `region`, `sigv4_header_mode` via REST *(propose)* |
-| `teapot/teapot.py` | Offline JWT verification (JWKS of the first `trusted_OP`) + audience check instead of `/userinfo` · StoRM process found by its per-user tmpdir · HTTP timeout for the readiness probe *(propose)* · `KEYCLOAK` mapping rejects non-POSIX usernames before `sudo -u` (shell injection) *(fix)* |
 | `deploy/compose/Dockerfile.teapot` | StoRM WebDAV 1.13.0 for RFC 9068 `at+jwt` ([GH-158](https://github.com/italiangrid/storm-webdav/issues/158)) *(propose)* · `acl` for the `/data` default ACL *(local)* |
 | `deploy/compose/Dockerfile.xrootd` | `xrootd-multiuser` 2.2.1 built against the exact XRootD 5.9.1 devel RPMs (Koji; not packaged for EL9) for per-user file ownership; Koji RPMs are unsigned and used in the build stage only *(local)* |
 
@@ -55,6 +54,7 @@ Tags: *(fix)* bug fix, PR-ready · *(propose)* needs upstream discussion · *(lo
 | davix (`mgajek-cern`) | `16585c2` | 0.8.11 | S3 SigV4 header signing | merged in `devel` (#150), unreleased |
 | gfal2 (`mgajek-cern`) | `bb4f211` | 2.23.5 | pass `SIGV4_HEADER_MODE` to davix | not merged |
 | fts3 (`nramosga`) | `9d05b26` | 3.14.x after 3.14.4-2 | per-storage S3 `region`/`sigv4_header_mode` · one side token, other side cloud-storage keys · RFC 8707 `resource=` in token exchange, position-independent `aud` match | not merged |
+| teapot (`mgajek-cern`) | `de16719` | 0.23.0 | offline JWT verification + audience check; userinfo-based mapping, `required_entitlements`, `sub` allow-list; POSIX username check; StoRM process lookup by tmpdir, readiness timeout | not merged |
 | fts-rest-flask | unpinned | — | no fork; patches target `v3.14.3` | — |
 
 - Pin fts-rest-flask to `FTS_REST_REF` so the mounted files match the code they replace.

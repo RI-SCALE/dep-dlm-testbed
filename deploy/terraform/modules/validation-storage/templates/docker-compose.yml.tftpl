@@ -1,6 +1,6 @@
 services:
   xrd3:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
+    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
     hostname: xrd3
     environment:
       - XRDPORT=1094
@@ -25,7 +25,7 @@ services:
     restart: unless-stopped
 
   xrd4:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
+    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
     hostname: xrd4
     environment:
       - XRDPORT=1094
@@ -50,7 +50,7 @@ services:
     restart: unless-stopped
 
   teapot1:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
+    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
     hostname: teapot1
     environment:
       LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
@@ -80,12 +80,11 @@ services:
       - /etc/validation-storage/config/teapot/user-mapping.csv:/etc/teapot/user-mapping.csv:ro
       - /etc/validation-storage/config/teapot/logback.xml:/etc/teapot/logback.xml:ro
       - /etc/validation-storage/config/teapot/application.yml.template:/etc/teapot/application.yml.template:ro
-      - /etc/validation-storage/patches/teapot/teapot.py:/usr/share/teapot/teapot.py:ro
       - teapot1-data:/data
     restart: unless-stopped
 
   teapot2:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
+    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
     hostname: teapot2
     environment:
       LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
@@ -115,7 +114,6 @@ services:
       - /etc/validation-storage/config/teapot/user-mapping.csv:/etc/teapot/user-mapping.csv:ro
       - /etc/validation-storage/config/teapot/logback.xml:/etc/teapot/logback.xml:ro
       - /etc/validation-storage/config/teapot/application.yml.template:/etc/teapot/application.yml.template:ro
-      - /etc/validation-storage/patches/teapot/teapot.py:/usr/share/teapot/teapot.py:ro
       - teapot2-data:/data
     restart: unless-stopped
 
