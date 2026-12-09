@@ -1,7 +1,7 @@
 fullnameOverride: rucio-client
 image:
   repository: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client
-  tag: ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
+  tag: 6623e93cde6f9c8215af6b1453743ec492f6cb04
 env:
   - name: REQUESTS_CA_BUNDLE
     value: /etc/pki/tls/certs/ca-bundle.crt
