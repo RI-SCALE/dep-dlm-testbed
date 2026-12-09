@@ -10,7 +10,7 @@ storm:
     - sa:
       actions: [all]
       effect: permit
-      description: Grant full access to EGI Check-In tokens
+      description: Issuer only; Teapot enforces entitlement and user mapping (Design-006)
       paths: ["/**"]
       principals:
       - type: jwt-issuer

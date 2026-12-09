@@ -138,11 +138,17 @@ else
   export CONFIG_PROFILE_DIR := $(SCOPE_PROFILE)/
 endif
 
-ifeq ($(origin TOKEN_MODE),file)
-  ifeq ($(SCOPE_PROFILE),egi-dev)
-    TOKEN_MODE := unmanaged
+# EGI Check-in only supports the unmanaged token flow: force it for egi-dev,
+# whatever TOKEN_MODE came from (default, environment or command line).
+ifeq ($(SCOPE_PROFILE),egi-dev)
+  ifneq ($(TOKEN_MODE),unmanaged)
+    ifneq ($(origin TOKEN_MODE),file)
+      $(warning SCOPE_PROFILE=egi-dev requires TOKEN_MODE=unmanaged; ignoring TOKEN_MODE=$(TOKEN_MODE))
+    endif
+    override TOKEN_MODE := unmanaged
   endif
 endif
+
 
 # Validation
 

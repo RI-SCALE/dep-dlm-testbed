@@ -1,6 +1,14 @@
 --- a/teapot.py
 +++ b/teapot.py
-@@ -11,6 +11,7 @@
+@@ -4,6 +4,7 @@
+ import csv
+ import datetime
+ import errno
++import hashlib
+ import json
+ import logging
+ import os
+@@ -11,6 +12,7 @@
  import socket
  import ssl
  import subprocess
@@ -8,7 +16,7 @@
  from contextlib import asynccontextmanager
  from os.path import exists
  from pathlib import Path
-@@ -19,7 +20,9 @@
+@@ -19,7 +21,9 @@
  
  import anyio
  import httpx
@@ -18,7 +26,7 @@
  import uvicorn
  from alise import Alise
  from fastapi import FastAPI, HTTPException, Request
-@@ -27,6 +30,7 @@
+@@ -27,6 +31,7 @@
  from flaat.config import AccessLevel
  from flaat.fastapi import Flaat
  from flaat.requirements import HasSubIss
@@ -26,7 +34,7 @@
  from starlette.background import BackgroundTask
  from starlette.responses import StreamingResponse
  from vo_mapping import VOMapping
-@@ -34,6 +38,64 @@
+@@ -34,6 +39,134 @@
  config = configparser.ConfigParser(interpolation=configparser.ExtendedInterpolation())
  config.read("/etc/teapot/config.ini")
  
@@ -88,10 +96,80 @@
 +        raise HTTPException(status_code=401, detail=f"Invalid token: {e}")
 +    return claims
 +
++
++# --- userinfo enrichment (Design-006): username and entitlements for IdPs that
++# keep them out of the access token (EGI Check-in, LS AAI). Opt-in per profile.
++USERINFO_ENABLED = config["Teapot"].getboolean("userinfo", fallback=False)
++USERINFO_URL = (_discovery or {}).get("userinfo_endpoint")
++_USERINFO_TIMEOUT = config["Teapot"].getfloat("userinfo_timeout", fallback=5.0)
++REQUIRED_ENTITLEMENTS = {
++    e.strip()
++    for e in config["Teapot"].get("required_entitlements", fallback="").split(",")
++    if e.strip()
++}
++SUB_MAPPING_FILE = config["Teapot"].get("sub_mapping_file", fallback=None)
++_POSIX_USER = re.compile(r"[a-z_][a-z0-9_.-]{0,31}")
++_userinfo_cache = {}  # sha256(token) -> (exp, userinfo)
++
++
++def _is_posix(name):
++    return bool(name) and _POSIX_USER.fullmatch(name) is not None
++
++
++def _entitlements(d):
++    value = d.get("entitlements") or d.get("eduperson_entitlement")
++    if value is None:
++        return []
++    return value.split() if isinstance(value, str) else list(value)
++
++
++def sub_override(sub, iss):
++    """Local username for an allow-listed sub (sub,iss,username per line), or None."""
++    if not SUB_MAPPING_FILE or not exists(SUB_MAPPING_FILE):
++        return None
++    issuers = {iss, iss.rstrip("/"), iss.rstrip("/") + "/"}
++    with open(SUB_MAPPING_FILE, newline="") as f:
++        for row in csv.reader(f):
++            row = [c.strip() for c in row]
++            if len(row) != 3 or row[0].startswith("#"):
++                continue
++            if row[0] == sub and row[1] in issuers:
++                return row[2]
++    return None
++
++
++async def fetch_userinfo(token, sub, exp):
++    """Userinfo for the token, cached until exp. Any failure denies (403)."""
++    key = hashlib.sha256(token.encode()).hexdigest()
++    now = time.time()
++    hit = _userinfo_cache.get(key)
++    if hit and hit[0] > now:
++        return hit[1]
++    if not USERINFO_URL:
++        raise HTTPException(status_code=403, detail="No userinfo endpoint")
++    try:
++        async with httpx.AsyncClient(
++            verify="/etc/ssl/certs/ca-certificates.crt", timeout=_USERINFO_TIMEOUT
++        ) as client:
++            resp = await client.get(USERINFO_URL, headers={"Authorization": f"Bearer {token}"})
++        resp.raise_for_status()
++        info = resp.json()
++    except (httpx.HTTPError, ValueError) as e:
++        logger.warning("userinfo lookup failed for sub=%s: %s", sub, e)
++        raise HTTPException(status_code=403, detail="userinfo lookup failed")
++    if not isinstance(info, dict) or info.get("sub") != sub:
++        logger.warning("userinfo sub mismatch for sub=%s", sub)
++        raise HTTPException(status_code=403, detail="userinfo sub mismatch")
++    if len(_userinfo_cache) > 1000:
++        for k in [k for k, (e, _) in _userinfo_cache.items() if e <= now]:
++            del _userinfo_cache[k]
++    _userinfo_cache[key] = (float(exp or now + 300), info)
++    return info
++
  
  # lifespan function for startup and shutdown functions
  @asynccontextmanager
-@@ -545,11 +607,17 @@
+@@ -545,11 +678,17 @@
      # at the moment this is the only halfway surefire method to accomplish this
      #  task. shamelessly stolen from
      # https://codereview.stackexchange.com/questions/183091/start-a-sub-process-with-sudo-as-head-of-new-process-group-kill-it-after-time
@@ -113,7 +191,7 @@
      raise RuntimeError("process with full command " + cmd + "does not exist.")
  
  
-@@ -839,9 +907,9 @@
+@@ -839,9 +978,9 @@
  
      elif mapping == "KEYCLOAK":
          username = preferred_username
@@ -125,7 +203,7 @@
                  "cannot determine local username." % sub
              )
          return username, None
-@@ -968,7 +1036,7 @@
+@@ -968,7 +1107,7 @@
                      if state[user] == "STARTING":
                          state[user] = "NOT RUNNING"
                      async with app.state.state_lock:
@@ -134,7 +212,7 @@
                          await save_session_state()
                      logger.debug("The unresponsive webdav instance is removed.")
                      return None, -1, user
-@@ -984,6 +1052,7 @@
+@@ -984,6 +1123,7 @@
                      + str(port)
                      + "/",
                      verify=context1,
@@ -142,7 +220,7 @@
                  )
                  if resp.status_code >= 200:
                      running = True
-@@ -1143,49 +1212,50 @@
+@@ -1143,49 +1283,72 @@
          "MOVE",
      ],
  )
@@ -215,18 +293,40 @@
 -        preferred_username = None
 +        raise HTTPException(status_code=401, detail="Invalid token audience")
 +
-+    # FILE mapping only needs sub/iss; the other mapping modes are unused here.
 +    eduperson_entitlement = None
 +    preferred_username = None
 +    if mapping == "VO":
 +        eduperson_entitlement = claims.get("eduperson_entitlement")
 +    elif mapping == "KEYCLOAK":
-+        preferred_username = claims.get("preferred_username")
++        override = sub_override(sub, iss)
++        if override:
++            # allow-listed client (service accounts without username/entitlements)
++            preferred_username = override
++            logger.info("sub=%s mapped via %s to %s", sub, SUB_MAPPING_FILE, override)
++        else:
++            preferred_username = claims.get("preferred_username")
++            entitlements = _entitlements(claims)
++            if USERINFO_ENABLED and (
++                not _is_posix(preferred_username)
++                or (REQUIRED_ENTITLEMENTS and not entitlements)
++            ):
++                token = request.headers["authorization"].split(None, 1)[1]
++                info = await fetch_userinfo(token, sub, claims.get("exp"))
++                if not _is_posix(preferred_username):
++                    preferred_username = info.get("preferred_username")
++                if not entitlements:
++                    entitlements = _entitlements(info)
++            if REQUIRED_ENTITLEMENTS:
++                matched = REQUIRED_ENTITLEMENTS.intersection(entitlements)
++                if not matched:
++                    logger.warning("sub=%s denied: no required entitlement", sub)
++                    raise HTTPException(status_code=403, detail="Missing required entitlement")
++                logger.info("sub=%s entitlement=%s", sub, sorted(matched)[0])
  
 -    if not sub:
 -        # if there is no sub, user can not be authenticated
 -        raise HTTPException(status_code=403)
-+    logger.info("authenticated sub=%s iss=%s", sub, iss)
++    logger.info("authenticated sub=%s iss=%s user=%s", sub, iss, preferred_username)
  
      # user is valid, so check if a storm instance is running for this sub
      redirect_host, redirect_port, local_user = await storm_webdav_state(
