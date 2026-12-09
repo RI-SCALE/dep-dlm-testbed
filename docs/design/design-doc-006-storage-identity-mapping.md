@@ -54,7 +54,7 @@ Found while implementing:
   | `aud` | none by default; set via `resource` (service tokens, exchange; user tokens untested) | client ID for users; requested audiences for services and exchange |
   | `wlcg.ver` | no | no |
   | Username in token | opaque hash `<hex>@egi.eu`; services `service-account-<uuid>` (52 chars) | none |
-  | Entitlements in token | users no; services on request (checkin-support) | no; services cannot be group members |
+  | Entitlements in token | no; userinfo only (users; services on request via checkin-support) | no; services cannot be group members |
   | userinfo | POSIX-safe `preferred_username`, `entitlements` | POSIX-safe `preferred_username`, `eduperson_entitlement`; 403 for service tokens |
   | `act` after token exchange | none | none |
   | Refresh tokens | not for client_credentials or exchange | client_credentials, refresh grant and exchange |

@@ -175,7 +175,7 @@ Setup
   init                 Init testbed accounts, RSEs, OIDC seed
 
 AuthN / AuthZ
-  verify-idp-token     Verify IdP token features for SCOPE_PROFILE (FLOW=client|code). Needs OIDC_CLIENT_SECRET.
+  verify-idp-token     Verify IdP token features for SCOPE_PROFILE (FLOW=client|code, SAVE=1 stores the access token in .tokens/). Needs OIDC_CLIENT_SECRET.
   check-claims         Decode entitlements/acr claims for every realm user (or USER=<name>)
   reload-policies      Reassemble the OPA bundle with configs/opa data and restart OPA (RUNTIME=compose|k8s)
   fetch-odrl-policies  Print the DEP ODRL policies from the WP4 policy repository. Needs ODRL_CLIENT_SECRET.
