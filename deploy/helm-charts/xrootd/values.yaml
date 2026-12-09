@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/ri-scale/dep-dlm-testbed/xrootd
-  tag: 3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
+  tag: ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
   pullPolicy: IfNotPresent
 
 fullnameOverride: ""

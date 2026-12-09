@@ -1,7 +1,7 @@
 fullnameOverride: teapot1
 image:
   repository: ghcr.io/ri-scale/dep-dlm-testbed/teapot
-  tag: 3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
+  tag: ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
 env:
   - name: LOCAL_USERS
     value: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio"
@@ -53,4 +53,3 @@ volumeMounts:
   - { name: certs,   mountPath: /etc/storm/webdav/localhost.key, subPath: storm-webdav-localhostkey.pem }
   - { name: trust,   mountPath: /etc/grid-security/certificates, readOnly: true }
   - { name: configs, mountPath: /etc/teapot/application.yml.template, subPath: application.yml.template, readOnly: true }
-  - { name: patches, mountPath: /usr/share/teapot/teapot.py, subPath: teapot--teapot.py, readOnly: true }

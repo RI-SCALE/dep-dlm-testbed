@@ -3,11 +3,9 @@
 
 RUCIO_REF    ?= 41.2.1
 FTS_REST_REF ?= v3.14.0
-TEAPOT_REF   ?= 0.23.0
 
 RUCIO_URL    := https://github.com/rucio/rucio.git
 FTS_REST_URL := https://gitlab.cern.ch/fts/fts-rest-flask.git
-TEAPOT_URL   := https://github.com/interTwin-eu/teapot.git
 
 ## Setup
 
@@ -15,7 +13,6 @@ TEAPOT_URL   := https://github.com/interTwin-eu/teapot.git
 patches: ## Regenerate diffs/ against pinned upstream refs
 	./scripts/make-patches.sh rucio    $(RUCIO_URL)    $(RUCIO_REF)    patches/rucio.manifest    diffs/rucio
 	./scripts/make-patches.sh fts-rest $(FTS_REST_URL) $(FTS_REST_REF) patches/fts-rest.manifest diffs/fts-rest
-	./scripts/make-patches.sh teapot   $(TEAPOT_URL)   $(TEAPOT_REF)   patches/teapot.manifest   diffs/teapot
 
 .PHONY: patches-check
 patches-check: patches ## Fail if patched files changed without regenerating diffs
