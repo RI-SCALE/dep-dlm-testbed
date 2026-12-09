@@ -215,7 +215,7 @@ ifeq ($(GITOPS_ENV),staging)
     -v $(TESTBED_HOST_SOURCE)/userpass-client.cfg:/opt/rucio/etc/rucio.cfg:ro \
     -v $(TESTBED_HOST_SOURCE)/tests:/tests:ro \
 	-v $(TESTBED_HOST_SOURCE)/.kube/config-$(TF_ENV):/root/.kube/config:ro \
-    ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c
+    ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:6623e93cde6f9c8215af6b1453743ec492f6cb04
 
   EXEC_FTS := $(KUBECTL) exec -i deploy/fts --
 else ifeq ($(RUNTIME),k8s)

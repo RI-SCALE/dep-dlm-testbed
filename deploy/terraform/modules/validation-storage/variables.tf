@@ -44,7 +44,7 @@ variable "machine_type" {
 # --- Container images ------------------------------------------------------
 # The compose template (templates/docker-compose.yml.tftpl) pins the same
 # prebuilt images sandbox's own docker-compose.yml already uses
-# (ghcr.io/ri-scale/dep-dlm-testbed/teapot:ba0cc470dadad20ef7e83c5c2ba64c4321f87b0c)
+# (ghcr.io/ri-scale/dep-dlm-testbed/teapot:6623e93cde6f9c8215af6b1453743ec492f6cb04)
 # — no on-VM build,
 # no Artifact Registry step needed. If those images ever need to diverge
 # from sandbox's, edit the compose template directly rather than
