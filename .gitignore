@@ -20,3 +20,4 @@ configs/rucio/ls-aai-dev/idpsecrets.json
 .kube
 .ruff_cache
 .upstream
+/.tokens/

@@ -3,7 +3,7 @@
 #
 # Usage:
 #   scripts/verify-idp-token.sh [client|code] [--issuer URL] [--client-id ID]
-#                               [--scope "S"] [--resources "R1 R2"]
+#                               [--scope "S"] [--resources "R1 R2"] [--save]
 #
 #   client (default)  service token (client_credentials): claims and userinfo,
 #                     resource= -> aud, token exchange, refresh grant,
@@ -17,6 +17,9 @@
 # Env: REDIRECT_URI (code; must be registered on the client, nothing may
 # listen on its port; default http://localhost:8090/auth/oidc_redirect),
 # MASK=0 shows sub/email/voperson_id (local use only).
+# --save writes the access token (never the refresh token) to $TOKEN_FILE
+# (default .tokens/<SCOPE_PROFILE>.at, mode 600; must be git-ignored) for
+# local tests: TOKEN=$(cat .tokens/egi-dev.at). Expires with the token (~1 h).
 # Never prints tokens or secrets. Ends with a feature summary (also written
 # to $GITHUB_STEP_SUMMARY in GitHub Actions). Exits 1 if no token is issued.
 set -euo pipefail
@@ -38,6 +41,8 @@ RESOURCES_SET=0
 REDIR="${REDIRECT_URI:-http://localhost:8090/auth/oidc_redirect}"
 MASK="${MASK:-1}"
 POSIX_RE='^[a-z_][a-z0-9_.-]{0,31}$'
+SAVE=0
+TOKEN_FILE="${TOKEN_FILE:-.tokens/${SCOPE_PROFILE:-default}.at}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -47,6 +52,7 @@ while [[ $# -gt 0 ]]; do
     --client-secret) warn "passing secrets via --client-secret is visible in shell history/process list — prefer \$OIDC_CLIENT_SECRET"; CSECRET="$2"; shift 2 ;;
     --scope)         SCOPE="$2"; shift 2 ;;
     --resources)     RESOURCES="$2"; RESOURCES_SET=1; shift 2 ;;
+    --save)          SAVE=1; shift ;;
     -h|--help)       sed -n '2,/^set -euo/s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
   esac
@@ -134,6 +140,22 @@ claim_features() { # $1 label, $2 header JSON, $3 claims JSON, $4 userinfo JSON
   done
 }
 
+save_token() { # $1 access token; only with --save, never the refresh token
+  [[ "$SAVE" = 1 && -n "$1" ]] || return 0
+  local dir exp
+  dir=$(dirname "$TOKEN_FILE")
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && ! git check-ignore -q "$TOKEN_FILE"; then
+    die "$TOKEN_FILE is not git-ignored; add ${dir}/ to .gitignore first"
+  fi
+  (umask 077 && mkdir -p "$dir" && printf '%s' "$1" > "$TOKEN_FILE")
+  chmod 600 "$TOKEN_FILE"
+  exp=$(jq -r '.exp // empty' <<<"$(jwt_part "$1" 1)" 2>/dev/null || true)
+  if [[ -n "$exp" ]]; then
+    exp=$(python3 -I -c 'import sys,datetime; print(datetime.datetime.fromtimestamp(int(sys.argv[1]), datetime.timezone.utc).strftime("%H:%M UTC"))' "$exp")
+  fi
+  result "saved access token" "${TOKEN_FILE}${exp:+ (expires ${exp})}"
+}
+
 show_token() { # $1 label, $2 token response; prints claims and userinfo, records features
   local at header claims
   at=$(field access_token "$2")
@@ -148,6 +170,7 @@ show_token() { # $1 label, $2 token response; prints claims and userinfo, record
   fi
   echo "-- userinfo"; fetch_userinfo "$at"
   claim_features "$1" "$header" "$claims" "$USERINFO_JSON"
+  save_token "$at"
 }
 
 # ── Logic Blocks ────────────────────────────────────────────────────────────
