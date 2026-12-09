@@ -1,8 +1,9 @@
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 ARG STORM_VERSION=1.13.0
-ARG TEAPOT_REPO=https://github.com/interTwin-eu/teapot.git
-ARG TEAPOT_REF=main
+# Teapot fork: 0.23.0 + offline JWT verification and userinfo-based mapping (Design-006)
+ARG TEAPOT_REPO=https://github.com/mgajek-cern/teapot.git
+ARG TEAPOT_REF=de1671938885e2cb6d61a30e2757b3119f1c4097
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     adduser curl ca-certificates openssl python3 acl \
@@ -10,8 +11,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git debhelper dh-python python3-pip wget rpm2cpio cpio build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-RUN git clone --depth 1 --branch "${TEAPOT_REF}" "${TEAPOT_REPO}" /usr/src/teapot \
+RUN git init /usr/src/teapot \
     && cd /usr/src/teapot \
+    && git remote add origin "${TEAPOT_REPO}" \
+    && git fetch --depth 1 origin "${TEAPOT_REF}" \
+    && git checkout --detach FETCH_HEAD \
     && STORM_VERSION=${STORM_VERSION} dpkg-buildpackage -us -uc -b \
     && apt-get update \
     && apt-get install -y --no-install-recommends /usr/src/teapot_*.deb \
