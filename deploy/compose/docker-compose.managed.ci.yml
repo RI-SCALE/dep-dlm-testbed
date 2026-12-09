@@ -4,7 +4,7 @@ services:
     hostname: xrd3
     environment:
       - XRDPORT=1094
-      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts
+      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio
     ports:
       - "1094:1094"
     networks:
@@ -29,7 +29,7 @@ services:
     hostname: xrd4
     environment:
       - XRDPORT=1094
-      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts
+      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio
     ports:
       - "1095:1094"
     networks:
@@ -116,7 +116,7 @@ services:
     image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
     hostname: teapot1
     environment:
-      LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+      LOCAL_USERS: "${TEAPOT_LOCAL_USERS:-randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio}"
     ports:
       - "8081:8081"
     depends_on:
@@ -160,7 +160,7 @@ services:
     image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
     hostname: teapot2
     environment:
-      LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+      LOCAL_USERS: "${TEAPOT_LOCAL_USERS:-randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio}"
     ports:
       - "8082:8081"
     depends_on:

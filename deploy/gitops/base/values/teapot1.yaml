@@ -4,7 +4,7 @@ image:
   tag: 3bdbd05261b1f0e57e2564bfe5a53ff97e47d180
 env:
   - name: LOCAL_USERS
-    value: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+    value: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio"
 volumes:
   - name: certs
     secret:
