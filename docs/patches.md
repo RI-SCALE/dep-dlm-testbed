@@ -54,7 +54,7 @@ Tags: *(fix)* bug fix, PR-ready · *(propose)* needs upstream discussion · *(lo
 | davix (`mgajek-cern`) | `16585c2` | 0.8.11 | S3 SigV4 header signing | merged in `devel` (#150), unreleased |
 | gfal2 (`mgajek-cern`) | `bb4f211` | 2.23.5 | pass `SIGV4_HEADER_MODE` to davix | not merged |
 | fts3 (`nramosga`) | `9d05b26` | 3.14.x after 3.14.4-2 | per-storage S3 `region`/`sigv4_header_mode` · one side token, other side cloud-storage keys · RFC 8707 `resource=` in token exchange, position-independent `aud` match | not merged |
-| teapot (`mgajek-cern`) | `de16719` | 0.23.0 | offline JWT verification + audience check; userinfo-based mapping, `required_entitlements`, `sub` allow-list; POSIX username check; StoRM process lookup by tmpdir, readiness timeout | not merged |
+| teapot (`mgajek-cern`) | `f4ab6f1` | 0.23.0 | offline JWT verification + audience check; userinfo-based mapping, `required_entitlements`, `sub` allow-list; POSIX username check; StoRM process lookup by tmpdir, readiness timeout | not merged |
 | fts-rest-flask | unpinned | — | no fork; patches target `v3.14.3` | — |
 
 - Pin fts-rest-flask to `FTS_REST_REF` so the mounted files match the code they replace.

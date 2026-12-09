@@ -1,9 +1,9 @@
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 ARG STORM_VERSION=1.13.0
-# Teapot fork: 0.23.0 + offline JWT verification and userinfo-based mapping (Design-006)
+# Teapot fork: 0.23.0 + opt-in offline JWT verification and userinfo-based mapping (Design-006)
 ARG TEAPOT_REPO=https://github.com/mgajek-cern/teapot.git
-ARG TEAPOT_REF=de1671938885e2cb6d61a30e2757b3119f1c4097
+ARG TEAPOT_REF=f4ab6f1e47870fcc22fc0bcdd1d5eb8956e7b975
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     adduser curl ca-certificates openssl python3 acl \
