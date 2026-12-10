@@ -3,7 +3,7 @@ env:
   - name: XRDPORT
     value: "1094"
   - name: LOCAL_USERS
-    value: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+    value: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio"
 volumes:
   - name: certs
     secret:
@@ -31,3 +31,4 @@ volumeMounts:
   - { name: configs, mountPath: /etc/xrootd/authdb,         subPath: authdb,                readOnly: true }
   - { name: configs, mountPath: /etc/xrootd/scitokens.conf, subPath: scitokens.conf,        readOnly: true }
   - { name: configs, mountPath: /etc/xrootd/mapfile.json,   subPath: mapfile.json,          readOnly: true }
+  - { name: configs, mountPath: /etc/xrootd/ignored-claims, subPath: ignored-claims,          readOnly: true }

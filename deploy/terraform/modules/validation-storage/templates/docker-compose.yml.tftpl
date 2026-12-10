@@ -1,9 +1,10 @@
 services:
   xrd3:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:6623e93cde6f9c8215af6b1453743ec492f6cb04
+    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:44c74c1b8a204b36cababad7ef432c962f8fbd5d
     hostname: xrd3
     environment:
       - XRDPORT=1094
+      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio
     ports:
       - "1094:1094"
     volumes:
@@ -20,15 +21,18 @@ services:
       - /etc/validation-storage/config/xrootd/xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
       - /etc/validation-storage/config/xrootd/authdb:/etc/xrootd/authdb:ro
       - /etc/validation-storage/config/xrootd/scitokens.conf:/etc/xrootd/scitokens.conf:ro
+      - /etc/validation-storage/config/xrootd/mapfile.json:/etc/xrootd/mapfile.json:ro
+      - /etc/validation-storage/config/xrootd/ignored-claims:/etc/xrootd/ignored-claims:ro
       - /etc/validation-storage/scripts/xrootd-docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
     restart: unless-stopped
 
   xrd4:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:6623e93cde6f9c8215af6b1453743ec492f6cb04
+    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:44c74c1b8a204b36cababad7ef432c962f8fbd5d
     hostname: xrd4
     environment:
       - XRDPORT=1094
+      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio
     ports:
       - "1095:1094"
     volumes:
@@ -45,15 +49,17 @@ services:
       - /etc/validation-storage/config/xrootd/xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
       - /etc/validation-storage/config/xrootd/authdb:/etc/xrootd/authdb:ro
       - /etc/validation-storage/config/xrootd/scitokens.conf:/etc/xrootd/scitokens.conf:ro
+      - /etc/validation-storage/config/xrootd/mapfile.json:/etc/xrootd/mapfile.json:ro
+      - /etc/validation-storage/config/xrootd/ignored-claims:/etc/xrootd/ignored-claims:ro
       - /etc/validation-storage/scripts/xrootd-docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
     restart: unless-stopped
 
   teapot1:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:6623e93cde6f9c8215af6b1453743ec492f6cb04
+    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:44c74c1b8a204b36cababad7ef432c962f8fbd5d
     hostname: teapot1
     environment:
-      LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio
     ports:
       - "8081:8081"
     volumes:
@@ -84,10 +90,10 @@ services:
     restart: unless-stopped
 
   teapot2:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:6623e93cde6f9c8215af6b1453743ec492f6cb04
+    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:44c74c1b8a204b36cababad7ef432c962f8fbd5d
     hostname: teapot2
     environment:
-      LOCAL_USERS: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio
     ports:
       - "8082:8081"
     volumes:

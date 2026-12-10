@@ -22,7 +22,8 @@ services:
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}authdb:/etc/xrootd/authdb:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}scitokens.conf:/etc/xrootd/scitokens.conf:ro
-      - ${TESTBED_HOST_SOURCE}/configs/xrootd/mapfile.json:/etc/xrootd/mapfile.json:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}mapfile.json:/etc/xrootd/mapfile.json:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}ignored-claims:/etc/xrootd/ignored-claims:ro
       - ${TESTBED_HOST_SOURCE}/scripts/xrootd/docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
 
@@ -49,7 +50,8 @@ services:
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}authdb:/etc/xrootd/authdb:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}scitokens.conf:/etc/xrootd/scitokens.conf:ro
-      - ${TESTBED_HOST_SOURCE}/configs/xrootd/mapfile.json:/etc/xrootd/mapfile.json:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}mapfile.json:/etc/xrootd/mapfile.json:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}ignored-claims:/etc/xrootd/ignored-claims:ro
       - ${TESTBED_HOST_SOURCE}/scripts/xrootd/docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
 
@@ -306,7 +308,7 @@ services:
       retries: 20
 
   rucio-client:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:6623e93cde6f9c8215af6b1453743ec492f6cb04
+    image: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:44c74c1b8a204b36cababad7ef432c962f8fbd5d
     hostname: rucio-client
     depends_on:
       rucio-server:

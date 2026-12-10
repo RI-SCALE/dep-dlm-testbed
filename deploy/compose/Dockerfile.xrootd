@@ -1,9 +1,14 @@
-# rucio/test-xrootd + xrootd-multiuser (built from source: not packaged for el9) — Design-006
+# rucio/test-xrootd + xrootd-multiuser (built from source: not packaged for el9)
+# + scitokens-cpp with configurable ignored claims (validation.ignored_claims) — Design-006
 ARG XROOTD_BASE=rucio/test-xrootd@sha256:27d212ec136d6d2ed7029fc445384053acb551805060cae554597a32e6361df4
 ARG MULTIUSER_REF=v2.2.1-1
+ARG SCITOKENS_REPO=https://github.com/mgajek-cern/scitokens-cpp.git
+ARG SCITOKENS_REF=c5ab068dd89e25adfbabf79cbe68f47bde94d79c
 
 FROM ${XROOTD_BASE} AS build
 ARG MULTIUSER_REF
+ARG SCITOKENS_REPO
+ARG SCITOKENS_REF
 # Exact -devel RPMs of the installed xrootd from Koji (EPEL dropped 5.9.1; xrootd.org has no aarch64)
 RUN ver=$(rpm -q --qf '%{VERSION}' xrootd-server) \
  && rel=$(rpm -q --qf '%{RELEASE}' xrootd-server) \
@@ -18,7 +23,26 @@ RUN ver=$(rpm -q --qf '%{VERSION}' xrootd-server) \
  && cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release \
  && cmake --build /build -j"$(nproc)" \
  && mkdir -p /out && find /build -name 'libXrdMultiuser*.so' -exec cp {} /out/ \;
+# scitokens-cpp fork pinned by commit; same soname (libSciTokens.so.0) as the
+# EPEL package, so xrootd-scitokens loads it unchanged
+RUN dnf install -y libcurl-devel sqlite-devel libuuid-devel \
+ && git init /scitokens && cd /scitokens \
+ && git remote add origin "${SCITOKENS_REPO}" \
+ && git fetch --depth 1 origin "${SCITOKENS_REF}" \
+ && git checkout --detach FETCH_HEAD \
+ && cmake -S /scitokens -B /scitokens-build -DCMAKE_BUILD_TYPE=Release \
+      -DSCITOKENS_BUILD_UNITTESTS=OFF \
+ && cmake --build /scitokens-build -j"$(nproc)" --target SciTokens \
+ && mkdir -p /out-scitokens && cp -L /scitokens-build/libSciTokens.so.0 /out-scitokens/
 
 FROM ${XROOTD_BASE}
 COPY --from=build /out/ /usr/lib64/
+COPY --from=build /out-scitokens/libSciTokens.so.0 /tmp/libSciTokens.so.0
+# Replace the EPEL library behind its soname symlink; keep the symlink itself
+RUN target=$(readlink -f /usr/lib64/libSciTokens.so.0) \
+ && install -m 0755 /tmp/libSciTokens.so.0 "$target" \
+ && rm /tmp/libSciTokens.so.0 \
+ && ldconfig \
+ && ldd /usr/lib64/libXrdAccSciTokens-5.so | grep -Eq 'libSciTokens\.so\.0 => (/usr)?/lib64/libSciTokens\.so\.0' \
+ && grep -q validation.ignored_claims "$target"
 COPY scripts/common/local-accounts.sh /usr/local/bin/local-accounts.sh

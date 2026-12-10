@@ -76,6 +76,14 @@ ${xrootd_entrypoint_sh}
 XRDENTRY_EOF
 chmod +x "$SCRIPTS_DIR/xrootd-docker-entrypoint.sh"
 
+cat > "$CONFIG_DIR/xrootd/mapfile.json" <<'MAPFILE_EOF'
+${xrootd_mapfile}
+MAPFILE_EOF
+
+cat > "$CONFIG_DIR/xrootd/ignored-claims" <<'IGNCLAIMS_EOF'
+${xrootd_ignored_claims}
+IGNCLAIMS_EOF
+
 cat > "$CONFIG_DIR/teapot/config.ini" <<'TEAPOTCFG_EOF'
 ${teapot_config_ini}
 TEAPOTCFG_EOF

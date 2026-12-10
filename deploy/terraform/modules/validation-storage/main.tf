@@ -141,7 +141,9 @@ resource "google_compute_instance" "this" {
         oidc_issuer      = var.oidc_issuer
         oidc_issuer_name = var.oidc_issuer_name
       })
-      xrootd_entrypoint_sh = file("${var.repo_root}/scripts/xrootd/docker-entrypoint.sh")
+      xrootd_entrypoint_sh  = file("${var.repo_root}/scripts/xrootd/docker-entrypoint.sh")
+      xrootd_mapfile        = file("${var.repo_root}/configs/xrootd/${var.scope_profile}/mapfile.json")
+      xrootd_ignored_claims = file("${var.repo_root}/configs/xrootd/${var.scope_profile}/ignored-claims")
       teapot_config_ini = templatefile("${path.module}/templates/teapot-config.ini.tftpl", {
         oidc_issuer      = var.oidc_issuer
         teapot_idp_name  = var.teapot_idp_name
