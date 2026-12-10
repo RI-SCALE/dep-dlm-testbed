@@ -3,7 +3,7 @@ env:
   - name: XRDPORT
     value: "1094"
   - name: LOCAL_USERS
-    value: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts"
+    value: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio"
 volumes:
   - name: certs
     secret:
