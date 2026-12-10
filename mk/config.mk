@@ -152,7 +152,7 @@ endif
 # scitokens-cpp: claims the external IdPs add without a validator (Design-006)
 # scitokens-cpp: claims EGI Check-in adds without a validator (Design-006)
 ifeq ($(SCOPE_PROFILE),egi-dev)
-  XRD_IGNORED_CLAIMS ?= acr,azp,auth_time,eduperson_assurance,sid,voperson_id,preferred_username,typ
+  XRD_IGNORED_CLAIMS ?= acr,auth_time,azp,clientAddress,clientHost,client_id,eduperson_assurance,preferred_username,sid,typ,voperson_id
 endif
 export XRD_IGNORED_CLAIMS
 
