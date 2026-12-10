@@ -7,7 +7,6 @@ services:
     environment:
       - XRDPORT=1094
       - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio
-      - SCITOKEN_CONFIG_VALIDATION_IGNORED_CLAIMS=${XRD_IGNORED_CLAIMS:-}
     ports:
       - "1094:1094"
     networks:
@@ -24,6 +23,7 @@ services:
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}authdb:/etc/xrootd/authdb:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}scitokens.conf:/etc/xrootd/scitokens.conf:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}mapfile.json:/etc/xrootd/mapfile.json:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}ignored-claims:/etc/xrootd/ignored-claims:ro
       - ${TESTBED_HOST_SOURCE}/scripts/xrootd/docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
 
@@ -35,7 +35,6 @@ services:
     environment:
       - XRDPORT=1094
       - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio
-      - SCITOKEN_CONFIG_VALIDATION_IGNORED_CLAIMS=${XRD_IGNORED_CLAIMS:-}
     ports:
       - "1095:1094"
     networks:
@@ -52,6 +51,7 @@ services:
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}authdb:/etc/xrootd/authdb:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}scitokens.conf:/etc/xrootd/scitokens.conf:ro
       - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}mapfile.json:/etc/xrootd/mapfile.json:ro
+      - ${TESTBED_HOST_SOURCE}/configs/xrootd/${CONFIG_PROFILE_DIR}ignored-claims:/etc/xrootd/ignored-claims:ro
       - ${TESTBED_HOST_SOURCE}/scripts/xrootd/docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
 

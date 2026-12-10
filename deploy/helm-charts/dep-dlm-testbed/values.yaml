@@ -586,6 +586,10 @@ xrd3:
       mountPath: /etc/xrootd/mapfile.json
       subPath: mapfile.json
       readOnly: true
+    - name: configs
+      mountPath: /etc/xrootd/ignored-claims
+      subPath: ignored-claims
+      readOnly: true
 
 xrd4:
   enabled: true
@@ -673,6 +677,10 @@ xrd4:
     - name: configs
       mountPath: /etc/xrootd/mapfile.json
       subPath: mapfile.json
+      readOnly: true
+    - name: configs
+      mountPath: /etc/xrootd/ignored-claims
+      subPath: ignored-claims
       readOnly: true
 
 # Rucio client pod

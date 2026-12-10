@@ -36,4 +36,9 @@ ls /etc/grid-security/certificates/b96dc756* 2>/dev/null || true
 
 update-ca-trust 2>/dev/null || true
 
+if [ -z "${SCITOKEN_CONFIG_VALIDATION_IGNORED_CLAIMS:-}" ] && [ -s /etc/xrootd/ignored-claims ]; then
+  SCITOKEN_CONFIG_VALIDATION_IGNORED_CLAIMS="$(tr -d '[:space:]' < /etc/xrootd/ignored-claims)"
+  export SCITOKEN_CONFIG_VALIDATION_IGNORED_CLAIMS
+fi
+
 exec /docker-entrypoint.sh

@@ -4,6 +4,7 @@ services:
     hostname: xrd3
     environment:
       - XRDPORT=1094
+      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio
     ports:
       - "1094:1094"
     volumes:
@@ -20,6 +21,8 @@ services:
       - /etc/validation-storage/config/xrootd/xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
       - /etc/validation-storage/config/xrootd/authdb:/etc/xrootd/authdb:ro
       - /etc/validation-storage/config/xrootd/scitokens.conf:/etc/xrootd/scitokens.conf:ro
+      - /etc/validation-storage/config/xrootd/mapfile.json:/etc/xrootd/mapfile.json:ro
+      - /etc/validation-storage/config/xrootd/ignored-claims:/etc/xrootd/ignored-claims:ro
       - /etc/validation-storage/scripts/xrootd-docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
     restart: unless-stopped
@@ -29,6 +32,7 @@ services:
     hostname: xrd4
     environment:
       - XRDPORT=1094
+      - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio
     ports:
       - "1095:1094"
     volumes:
@@ -45,6 +49,8 @@ services:
       - /etc/validation-storage/config/xrootd/xrdrucio-scitokens.cfg:/etc/xrootd/xrdrucio.cfg:ro
       - /etc/validation-storage/config/xrootd/authdb:/etc/xrootd/authdb:ro
       - /etc/validation-storage/config/xrootd/scitokens.conf:/etc/xrootd/scitokens.conf:ro
+      - /etc/validation-storage/config/xrootd/mapfile.json:/etc/xrootd/mapfile.json:ro
+      - /etc/validation-storage/config/xrootd/ignored-claims:/etc/xrootd/ignored-claims:ro
       - /etc/validation-storage/scripts/xrootd-docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh:ro
     entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
     restart: unless-stopped
