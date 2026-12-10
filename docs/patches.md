@@ -38,7 +38,7 @@ Tags: *(fix)* bug fix, PR-ready · *(propose)* needs upstream discussion · *(lo
   and [ADR-002](adrs/adr-002-store-oidc-capabilities-in-idpsecrets.md).
 - **XRootD user mapping**: `username_claim` alone does not set the request identity;
   XrdSciTokens only sets `request.name` when a `name_mapfile` rule matches
-  (`configs/xrootd/mapfile.json`, one rule per local account).
+  (`configs/xrootd/<profile>/mapfile.json`, one rule per local account).
 
 ## FTS configuration (`init-testbed.sh`)
 
@@ -47,7 +47,7 @@ Tags: *(fix)* bug fix, PR-ready · *(propose)* needs upstream discussion · *(lo
 - `/config/cloud_storage`: S3 storage with `region`/`sigv4_header_mode` and keys for the OIDC `user_dn`.
 - `/config/se`: `tpc_support=NONE` on the S3 endpoint (forces streamed copies).
 
-## Forked builds (`Dockerfile.fts`)
+## Forked builds
 
 | Component | Commit | Base | Changes | Upstream |
 |---|---|---|---|---|
@@ -56,6 +56,7 @@ Tags: *(fix)* bug fix, PR-ready · *(propose)* needs upstream discussion · *(lo
 | fts3 (`nramosga`) | `9d05b26` | 3.14.x after 3.14.4-2 | per-storage S3 `region`/`sigv4_header_mode` · one side token, other side cloud-storage keys · RFC 8707 `resource=` in token exchange, position-independent `aud` match | not merged |
 | teapot (`mgajek-cern`) | `f4ab6f1` | 0.23.0 | offline JWT verification + audience check; userinfo-based mapping, `required_entitlements`, `sub` allow-list; POSIX username check; StoRM process lookup by tmpdir, readiness timeout | not merged |
 | fts-rest-flask | unpinned | — | no fork; patches target `v3.14.3` | — |
+| scitokens-cpp (`mgajek-cern`) | `03f7dd9` | master after 1.4.1 | configurable `validation.ignored_claims` (EGI Check-in claims) | not merged |
 
 - Pin fts-rest-flask to `FTS_REST_REF` so the mounted files match the code they replace.
 - Drop the davix fork once #150 is in a release.
