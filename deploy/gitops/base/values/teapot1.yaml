@@ -1,7 +1,7 @@
 fullnameOverride: teapot1
 image:
   repository: ghcr.io/ri-scale/dep-dlm-testbed/teapot
-  tag: 47bea3d0fbabfa4bf489743e746cca9b866fc275
+  tag: 44c74c1b8a204b36cababad7ef432c962f8fbd5d
 env:
   - name: LOCAL_USERS
     value: "randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio"
