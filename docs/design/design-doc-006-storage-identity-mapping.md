@@ -1,8 +1,9 @@
 # Design-006: Token identity mapping on XRootD and Teapot/StoRM WebDAV
 
 - **Status:** In progress. Keycloak profile: done on both endpoints. External
-  IdPs (egi-dev, ls-aai-dev): Teapot done; XRootD done for service clients,
-  users pending (userinfo). Site directory pending.
+  IdPs (egi-dev, ls-aai-dev): Teapot done; XRootD done for service clients
+  and for users by entitlement. Per-user XRootD accounts for external IdPs
+  and site directory pending.
 - **Owner:** DEP DLM
 - **Related:** [ADR-007](../adrs/adr-007-identity-mapping-on-hpc-storage.md)
   (why), [concept](../concepts/identity-mapping-on-hpc-storage.md) (overview)
@@ -34,8 +35,8 @@ Found while implementing:
   |---|---|---|
   | `typ` | `JWT` | `at+jwt` |
   | `aud` | only via `resource` | client ID (users); `resource` audiences |
-  | Username, entitlements in token | no (opaque `<hex>@egi.eu`) | no |
-  | userinfo | `preferred_username`, `entitlements` | `preferred_username`, `eduperson_entitlement`; 403 for service tokens |
+  | Username, entitlements in token | no (`preferred_username` = opaque `<hex>@egi.eu`) | no |
+  | userinfo | `preferred_username`; entitlements named after the scope (`eduperson_entitlement` or `entitlements`) | `preferred_username`, `eduperson_entitlement`; 403 for service tokens |
   | Exchanged tokens: userinfo / introspection | 401 / `active: false` | untested |
   | `act` after exchange | none | none |
   | Refresh tokens | not for client_credentials or exchange | yes |
@@ -67,38 +68,43 @@ their own entitlement and `preferred_username = service-account-<client>`.
 
 **External IdPs**: no IdP changes; endpoints verify offline and map:
 
-- **Service clients** (incl. identities FTS presents): by `iss` + `sub` to a
-  fixed local account (`egi-rucio`, `lsaai-rucio`). Teapot `sub_mapping_file`;
-  XRootD `mapfile.json` `sub` rules + authdb `u` rules.
-- **Users**: `preferred_username` and entitlements from userinfo (cached by
-  token hash until `exp`; any failure denies).
-- **Audience**: requested via `resource` (Rucio `resource_param`); endpoints
-  check `aud`.
+| | XRootD | Teapot |
+|---|---|---|
+| Users (UID) | entitlement from userinfo → shared `dependuser` (interim) | `preferred_username` from userinfo → own account |
+| Services (UID) | `iss` + `sub` → `egi-rucio` / `lsaai-rucio` (mapfile `sub` rule) | same (`sub_mapping_file`) |
+| Access | authdb rules | `required_entitlements` (deny without) |
+| GID | site: account group + setgid directory | same |
+
+Userinfo is cached until `exp`; failures deny. Audience: requested via
+`resource` (Rucio `resource_param`); endpoints check `aud`.
 
 **XRootD**
 
 - Keycloak profile (done): `username_claim = preferred_username`,
   `groups_claim = entitlements`, `authorization_strategy = group mapping`,
   `name_mapfile` (username → account), authdb `g <entitlement> /data a`.
-- External IdPs (services done): `authorization_strategy = mapping`,
+- External IdPs, services (done): `authorization_strategy = mapping`,
   `name_mapfile` with `sub` rules, authdb `u <account> /data a`.
-- Token validation: the image builds scitokens-cpp from our fork
-  (`validation.ignored_claims`) behind the EPEL soname; the claim list is set
-  per profile via `SCITOKEN_CONFIG_VALIDATION_IGNORED_CLAIMS` (egi-dev: `acr`,
-  `azp`, `auth_time`, `eduperson_assurance`, `sid`, `voperson_id`,
-  `preferred_username`, `typ`; empty elsewhere). No XRootD code change.
-- Users on external IdPs (pending): userinfo enrichment in XrdSciTokens
-  (`mgajek-cern/xrootd`, opt-in per issuer), then `name_mapfile` and authdb
-  as for Keycloak.
-- xrootd-multiuser (`umask 0027`) writes files as the mapped account; built
-  from source against the XRootD 5.9.1 devel RPMs.
+- External IdPs, users (done): XrdSciTokens fork with `userinfo_endpoint`
+  and `groups_claim = eduperson_entitlement` (opt-in per issuer); `group`
+  rule → `dependuser`. Not per user: EGI tokens carry `preferred_username`
+  only as an opaque hash, and LS AAI userinfo rejects service tokens (403),
+  so `username_claim` would deny them.
+- Token validation: scitokens-cpp fork (`validation.ignored_claims`); the
+  claim list is set per profile via `SCITOKEN_CONFIG_VALIDATION_IGNORED_CLAIMS`
+  (egi-dev: `acr`, `azp`, `auth_time`, `eduperson_assurance`, `sid`,
+  `voperson_id`, `preferred_username`, `typ`; empty elsewhere).
+- Image: XRootD 6.2.2 built from source (fork), scitokens-cpp fork and
+  xrootd-multiuser (`umask 0027`, writes files as the mapped account).
 
 **Teapot / StoRM** (done): image built from the fork `mgajek-cern/teapot`.
 `config.ini`: `mapping = KEYCLOAK`, `offline_verification = true`; external
-IdPs add `userinfo`, `required_entitlements`, `sub_mapping_file`. Usernames
-must be POSIX-safe before `sudo -u`. StoRM policies per profile: `jwt-group`
-on entitlements (Keycloak) or `jwt-issuer` with the entitlement enforced by
-Teapot (external IdPs); open grants off in the storage area template.
+IdPs add `userinfo`, `required_entitlements`, `sub_mapping_file`. Users map
+per user (`preferred_username` from userinfo, POSIX-safe before `sudo -u`);
+services fall back to `sub_mapping_file`. StoRM policies per profile:
+`jwt-group` on entitlements (Keycloak) or `jwt-issuer` with the entitlement
+enforced by Teapot (external IdPs); open grants off in the storage area
+template.
 
 **Local accounts** (stand-in): `local-accounts.sh` creates `LOCAL_USERS` in
 group `deprucio`; `/data` setgid with default ACL. Files land as
@@ -115,15 +121,15 @@ dirs `deprucio:<project>`, mode `3770`, default ACL `group::r-x`. Replaces
 | Component | Change | State |
 |---|---|---|
 | Keycloak realm | username/entitlement mappers, service-account entitlements | done |
-| XRootD `scitokens.conf`, `mapfile.json`, authdb, cfg | Keycloak: group mapping; external IdPs: `sub` mapping; multiuser on all | done |
-| XRootD image | xrootd-multiuser; scitokens-cpp fork | done |
+| XRootD `scitokens.conf`, `mapfile.json`, authdb, cfg | Keycloak: group mapping; external IdPs: `sub` (services) and entitlement (users) mapping; multiuser on all | done |
+| XRootD image | XRootD 6 from source; scitokens-cpp fork; xrootd-multiuser | done |
 | scitokens-cpp fork | configurable `validation.ignored_claims` | done |
-| XrdSciTokens fork | userinfo enrichment for users | pending |
+| XrdSciTokens fork | userinfo enrichment (groups; username if missing) | done |
 | Teapot fork + image | offline verification, userinfo, entitlements, `sub` mapping (opt-in) | done |
 | Teapot `config.ini`, templates | per profile | done |
 | Images, entrypoints | `acl`, `local-accounts.sh`, `deprucio`, setgid/ACL | done (stand-in) |
-| Helm, GitOps, Terraform | profile configs, scitokens env | in progress |
-| `verify-idp-token.sh` | token and userinfo claims per profile | done |
+| Helm, GitOps, Terraform | profile configs, scitokens env, image tags | in progress |
+| `verify-idp-token.sh` | token and userinfo claims, groups claim, mapfile stubs | done |
 | Logging, site directory | | pending |
 
 ## Fallback / safety
@@ -133,7 +139,8 @@ dirs `deprucio:<project>`, mode `3770`, default ACL `group::r-x`. Replaces
 - No matching entitlement → deny (authdb, Teapot 403, StoRM `anyone` deny)
 - Invalid token → deny (XRootD passthrough without rules; Teapot 401)
 - Unknown local user → `sudo` / multiuser fail → deny
-- userinfo error, `sub` mismatch, missing claims → deny, not cached
+- userinfo error, `sub` mismatch → deny (username) or no groups (XRootD
+  groups lookup), not cached
 - Teapot without `offline_verification` → upstream flaat; exchanged tokens fail
 
 ## Testing
@@ -141,14 +148,19 @@ dirs `deprucio:<project>`, mode `3770`, default ACL `group::r-x`. Replaces
 Done:
 - Keycloak: entitlement → 207; rule removed → 403; files owned by mapped
   user on both endpoints
-- `test-rucio-transfers` 6/6 on keycloak, egi-dev, ls-aai-dev (Teapot)
+- `test-rucio-transfers` on keycloak, egi-dev, ls-aai-dev (Teapot); egi-dev
+  with the XRootD 6 image
 - Teapot external IdPs: users → `mgajek-cern` / `marvin-gajek`, services →
   `egi-rucio` / `lsaai-rucio`; entitlement removed → 403; flaat default → 201
+- XRootD egi-dev and ls-aai-dev users: userinfo entitlements →
+  `dependuser`; PROPFIND 207, MKCOL/PUT/GET/DELETE as `dependuser:deprucio`
+  (egi-dev); service tokens unchanged
+- XrdSciTokens: `userinfo.bats` and the authz suite green
 - scitokens-cpp: unit tests for `validation.ignored_claims`; image check
 - CI: Compose, Helm, Argo CD, Flux; daily `verify-idp-token`
 
-Pending: XRootD transfers on egi-dev / ls-aai-dev with the new image, XRootD
-users via userinfo, read-only role, Lustre checks, log fields.
+Pending: root:// (ztn) on XRootD 6 (`probe-xrootd`), per-user XRootD
+accounts for external IdPs, read-only role, Lustre checks, log fields.
 
 ## Sequencing
 
@@ -157,8 +169,8 @@ users via userinfo, read-only role, Lustre checks, log fields.
 3. Site: groups, directories, ACLs on a test area
 4. XRootD (Keycloak): done
 5. Teapot (Keycloak): done
-5a. External IdPs: Teapot done; XRootD services done; next XrdSciTokens
-    userinfo, then Helm/GitOps/Terraform and the validation VM
+5a. External IdPs: Teapot done; XRootD services and users (entitlement)
+    done; next Helm/GitOps/Terraform and the validation VM
 6. Narrow storage scopes
 7. Logging of `act` and entitlement
 8. Harden the Rucio exchange patch; align with upstream delegation
@@ -170,7 +182,9 @@ users via userinfo, read-only role, Lustre checks, log fields.
 - Exchanged EGI tokens fail userinfo and introspection, so FTS identities
   are mapped by `iss` + `sub`.
 - scitokens-cpp: a configurable ignored-claims list instead of a relaxed
-  token profile; no XRootD change needed for validation.
+  token profile.
+- XRootD: built from source (6.2.2) instead of patching the 5.9.1 RPMs;
+  external-IdP users map by entitlement to a shared account, not per user.
 
 ## Open questions
 
@@ -180,10 +194,13 @@ users via userinfo, read-only role, Lustre checks, log fields.
   mapping needs claims in the token or a `sub` mapping.
 - No `act` from Check-in or LS AAI: `act` logging depends on the Rucio
   exchange patch or IdP support.
-- Upstream: Teapot ([#71](https://github.com/interTwin-eu/teapot/issues/71),
-  four PRs agreed); scitokens-cpp PR; XrdSciTokens userinfo needs discussion.
-- XRootD 5.x keeps a mapped `request.name` on the connection (fixed in v6.2.2,
-  `7b0a50e42`); production needs the fix.
-- Koji RPMs are unsigned (build stage only); pin checksums for production.
+- Per-user XRootD accounts on external IdPs: static mapfile rules (site
+  directory sync) or a fork extension (prefer the userinfo username, `sub`
+  fallback, direct mapping as in xrootd/xrootd#2574)?
+- Upstream (the testbed pins the forks until released, then switches to the
+  upstream releases and rebuilds the images): Teapot
+  [#71](https://github.com/interTwin-eu/teapot/issues/71) (four PRs agreed),
+  scitokens-cpp [#233](https://github.com/scitokens/scitokens-cpp/issues/233),
+  XRootD [#3078](https://github.com/xrootd/xrootd/issues/3078).
 - `LOCAL_USERS` and `mapfile.json` are static until the site directory sync.
 - Read-only role on Lustre: separate `-ro` groups or endpoint-only?
