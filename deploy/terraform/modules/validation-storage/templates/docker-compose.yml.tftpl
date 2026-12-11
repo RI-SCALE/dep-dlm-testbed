@@ -1,6 +1,6 @@
 services:
   xrd3:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:44c74c1b8a204b36cababad7ef432c962f8fbd5d
+    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:d9137d146a81dddbe021981a4dec6ce5c61709c9
     hostname: xrd3
     environment:
       - XRDPORT=1094
@@ -28,7 +28,7 @@ services:
     restart: unless-stopped
 
   xrd4:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:44c74c1b8a204b36cababad7ef432c962f8fbd5d
+    image: ghcr.io/ri-scale/dep-dlm-testbed/xrootd:d9137d146a81dddbe021981a4dec6ce5c61709c9
     hostname: xrd4
     environment:
       - XRDPORT=1094
@@ -56,7 +56,7 @@ services:
     restart: unless-stopped
 
   teapot1:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:44c74c1b8a204b36cababad7ef432c962f8fbd5d
+    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:d9137d146a81dddbe021981a4dec6ce5c61709c9
     hostname: teapot1
     environment:
       - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio
@@ -90,7 +90,7 @@ services:
     restart: unless-stopped
 
   teapot2:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:44c74c1b8a204b36cababad7ef432c962f8fbd5d
+    image: ghcr.io/ri-scale/dep-dlm-testbed/teapot:d9137d146a81dddbe021981a4dec6ce5c61709c9
     hostname: teapot2
     environment:
       - LOCAL_USERS=randomaccount adminuser depoperator dependuser modeldeveloper service-account-rucio service-account-fts mgajek-cern egi-rucio marvin-gajek lsaai-rucio

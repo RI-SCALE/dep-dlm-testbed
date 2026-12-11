@@ -1,1 +1,4 @@
-[{"sub": "0f842730-ebfb-4de6-bcbb-3a44aab5a467@egi.eu", "result": "egi-rucio"}]
+[
+    {"sub": "0f842730-ebfb-4de6-bcbb-3a44aab5a467@egi.eu", "result": "egi-rucio"},
+    {"group": "urn:mace:egi.eu:group:developers.dep.riscale.eu:role=member#aai.egi.eu", "result": "dependuser"}
+]
