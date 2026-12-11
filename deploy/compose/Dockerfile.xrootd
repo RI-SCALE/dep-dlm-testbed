@@ -1,48 +1,116 @@
-# rucio/test-xrootd + xrootd-multiuser (built from source: not packaged for el9)
+# syntax=docker/dockerfile:1
+# XRootD 6.x built from source, as a drop-in for rucio/test-xrootd:
+# + XrdSciTokens with userinfo enrichment (userinfo_endpoint), fork of master
 # + scitokens-cpp with configurable ignored claims (validation.ignored_claims) — Design-006
-ARG XROOTD_BASE=rucio/test-xrootd@sha256:27d212ec136d6d2ed7029fc445384053acb551805060cae554597a32e6361df4
-ARG MULTIUSER_REF=v2.2.1-1
+# + xrootd-multiuser (not packaged for el9), built against the same XRootD
+ARG BASE=almalinux:9
+ARG XROOTD_REPO=https://github.com/mgajek-cern/xrootd.git
+ARG XROOTD_REF=6b1e121f776588b1e00076adf9761ed05ce7157e
+ARG XROOTD_VERSION_STRING=6.2.2
 ARG SCITOKENS_REPO=https://github.com/mgajek-cern/scitokens-cpp.git
 ARG SCITOKENS_REF=c5ab068dd89e25adfbabf79cbe68f47bde94d79c
+ARG MULTIUSER_REF=1227627d99542f87522c5e5caaf62da94f1c5e83
 
-FROM ${XROOTD_BASE} AS build
-ARG MULTIUSER_REF
+FROM ${BASE} AS build
+ARG XROOTD_REPO
+ARG XROOTD_REF
+ARG XROOTD_VERSION_STRING
 ARG SCITOKENS_REPO
 ARG SCITOKENS_REF
-# Exact -devel RPMs of the installed xrootd from Koji (EPEL dropped 5.9.1; xrootd.org has no aarch64)
-RUN ver=$(rpm -q --qf '%{VERSION}' xrootd-server) \
- && rel=$(rpm -q --qf '%{RELEASE}' xrootd-server) \
- && arch=$(rpm -q --qf '%{ARCH}' xrootd-server) \
- && koji="https://kojipkgs.fedoraproject.org/packages/xrootd/${ver}/${rel}/${arch}" \
- && dnf install -y git cmake gcc-c++ make libcap-devel openssl-devel zlib-devel \
-      "${koji}/xrootd-devel-${ver}-${rel}.${arch}.rpm" \
-      "${koji}/xrootd-client-devel-${ver}-${rel}.${arch}.rpm" \
-      "${koji}/xrootd-server-devel-${ver}-${rel}.${arch}.rpm" \
- && git clone --depth 1 --branch "${MULTIUSER_REF}" \
-      https://github.com/opensciencegrid/xrootd-multiuser.git /src \
- && cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release \
- && cmake --build /build -j"$(nproc)" \
- && mkdir -p /out && find /build -name 'libXrdMultiuser*.so' -exec cp {} /out/ \;
-# scitokens-cpp fork pinned by commit; same soname (libSciTokens.so.0) as the
-# EPEL package, so xrootd-scitokens loads it unchanged
-RUN dnf install -y libcurl-devel sqlite-devel libuuid-devel \
- && git init /scitokens && cd /scitokens \
- && git remote add origin "${SCITOKENS_REPO}" \
- && git fetch --depth 1 origin "${SCITOKENS_REF}" \
- && git checkout --detach FETCH_HEAD \
- && cmake -S /scitokens -B /scitokens-build -DCMAKE_BUILD_TYPE=Release \
-      -DSCITOKENS_BUILD_UNITTESTS=OFF \
- && cmake --build /scitokens-build -j"$(nproc)" --target SciTokens \
- && mkdir -p /out-scitokens && cp -L /scitokens-build/libSciTokens.so.0 /out-scitokens/
+ARG MULTIUSER_REF
+RUN dnf install -y epel-release dnf-plugins-core \
+ && dnf config-manager --set-enabled crb \
+ && dnf install -y --allowerasing git cmake gcc-c++ make pkgconf-pkg-config \
+      openssl-devel libcurl-devel zlib-devel libuuid-devel readline-devel \
+      libxml2-devel json-c-devel sqlite-devel libcap-devel \
+ && dnf clean all
 
-FROM ${XROOTD_BASE}
-COPY --from=build /out/ /usr/lib64/
-COPY --from=build /out-scitokens/libSciTokens.so.0 /tmp/libSciTokens.so.0
-# Replace the EPEL library behind its soname symlink; keep the symlink itself
-RUN target=$(readlink -f /usr/lib64/libSciTokens.so.0) \
- && install -m 0755 /tmp/libSciTokens.so.0 "$target" \
- && rm /tmp/libSciTokens.so.0 \
- && ldconfig \
- && ldd /usr/lib64/libXrdAccSciTokens-5.so | grep -Eq 'libSciTokens\.so\.0 => (/usr)?/lib64/libSciTokens\.so\.0' \
- && grep -q validation.ignored_claims "$target"
+# Fetch a ref (branch, tag or commit) without history
+RUN printf '%s\n' '#!/bin/sh' 'set -e' \
+      'git init -q "$3" && cd "$3" && git remote add origin "$1"' \
+      'git fetch -q --depth 1 origin "$2" && git checkout -q --detach FETCH_HEAD' \
+      > /usr/local/bin/fetch-ref && chmod 0755 /usr/local/bin/fetch-ref
+
+# scitokens-cpp fork: installed into the build system (headers for XRootD) and the stage
+RUN fetch-ref "${SCITOKENS_REPO}" "${SCITOKENS_REF}" /src/scitokens \
+ && cmake -S /src/scitokens -B /build/scitokens -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib64 -DSCITOKENS_BUILD_UNITTESTS=OFF \
+ && cmake --build /build/scitokens -j"$(nproc)" \
+ && cmake --install /build/scitokens \
+ && DESTDIR=/stage cmake --install /build/scitokens
+
+# XRootD fork: server, client, HTTP and the SciTokens plugin; no tests or optional extras
+RUN fetch-ref "${XROOTD_REPO}" "${XROOTD_REF}" /src/xrootd \
+ && cmake -S /src/xrootd -B /build/xrootd -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+      -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib64 \
+      -DXRootD_VERSION_STRING="${XROOTD_VERSION_STRING}" -DFORCE_ENABLED=ON \
+      -DENABLE_SCITOKENS=ON -DENABLE_HTTP=ON -DENABLE_PYTHON=OFF -DENABLE_FUSE=OFF \
+      -DENABLE_KRB5=OFF -DENABLE_VOMS=OFF -DENABLE_MACAROONS=OFF -DENABLE_XRDOSSARC=OFF \
+      -DENABLE_TESTS=OFF \
+ && cmake --build /build/xrootd -j"$(nproc)" \
+ && cmake --install /build/xrootd \
+ && DESTDIR=/stage cmake --install /build/xrootd
+
+# xrootd-multiuser against that XRootD; without -Werror, as the newer headers may warn
+RUN fetch-ref https://github.com/opensciencegrid/xrootd-multiuser.git "${MULTIUSER_REF}" /src/multiuser \
+ && sed -i 's/ -Werror//' /src/multiuser/CMakeLists.txt \
+ && cmake -S /src/multiuser -B /build/multiuser -DCMAKE_BUILD_TYPE=Release -DXROOTD_PLUGIN_VERSION=6 \
+ && cmake --build /build/multiuser -j"$(nproc)" \
+ && install -m 0755 /build/multiuser/libXrdMultiuser-6.so /stage/usr/lib64/
+
+FROM ${BASE}
+# Runtime libraries, the IGTF CAs (as rucio/test-xrootd) and SHA1 for older grid certificates
+COPY <<EOF /etc/yum.repos.d/ca.repo
+[carepo]
+name=IGTF CA Repository
+baseurl=http://linuxsoft.cern.ch/mirror/repository.egi.eu/sw/production/cas/1/current/
+enabled=1
+gpgcheck=0
+EOF
+RUN dnf install -y epel-release \
+ && dnf install -y --allowerasing openssl libcurl zlib libuuid readline libxml2 json-c sqlite-libs libcap \
+      crypto-policies-scripts procps-ng \
+ && dnf --disablerepo="*" --enablerepo=carepo install -y 'ca*' \
+ && dnf clean all && rm -rf /var/cache/dnf \
+ && update-crypto-policies --set DEFAULT:SHA1
+
+COPY --from=build /stage/ /
+
+RUN ldconfig \
+ && useradd -r -U -d /var/spool/xrootd -s /sbin/nologin xrootd \
+ && mkdir -p /etc/xrootd /etc/grid-security/certificates /etc/grid-security/xrd \
+      /var/spool/xrootd /var/run/xrootd /var/log/xrootd /rucio \
+ && chown -R xrootd:xrootd /etc/grid-security/xrd /var/spool/xrootd /var/run/xrootd /var/log/xrootd /rucio \
+ && ! ldd /usr/bin/xrootd /usr/bin/xrdcp /usr/lib64/libXrd*.so | grep 'not found' \
+ && xrootd -v \
+ && grep -q userinfo_endpoint /usr/lib64/libXrdAccSciTokens-6.so \
+ && grep -q validation.ignored_claims "$(readlink -f /usr/lib64/libSciTokens.so.0)" \
+ && test -f /usr/lib64/libXrdMultiuser-6.so
+
+# Same files and entrypoint as rucio/test-xrootd
+COPY <<EOF /etc/xrootd/xrdrucio.cfg
+all.export /rucio
+xrootd.seclib /usr/lib64/libXrdSec.so
+sec.protocol /usr/lib64 gsi -dlgpxy:1 -exppxy:=creds
+xrootd.chksum adler32 /usr/local/bin/xrdadler32.sh
+ofs.tpc autorm fcreds gsi =X509_USER_PROXY pgm /usr/bin/xrdcp --server
+EOF
+COPY --chmod=0755 <<'EOF' /usr/local/bin/xrdadler32.sh
+#!/bin/sh
+/usr/bin/xrdadler32 $1 | /bin/awk '{print $1}'
+EOF
+COPY --chmod=0755 <<'EOF' /docker-entrypoint.sh
+#!/bin/bash
+echo "xrd.port $XRDPORT" >> /etc/xrootd/xrdrucio.cfg
+echo '======== /etc/xrootd/xrdrucio.cfg ========'
+cat /etc/xrootd/xrdrucio.cfg
+echo '=========================================='
+echo 'Fixing ownership and permissions'
+cp /tmp/xrdcert.pem /etc/grid-security/xrd/xrdcert.pem
+cp /tmp/xrdkey.pem /etc/grid-security/xrd/xrdkey.pem
+chown -R xrootd:xrootd /etc/grid-security/xrd
+chmod 0400 /etc/grid-security/xrd/xrdkey.pem
+xrootd -R xrootd -n rucio -c /etc/xrootd/xrdrucio.cfg
+EOF
+ENTRYPOINT ["/docker-entrypoint.sh"]
 COPY scripts/common/local-accounts.sh /usr/local/bin/local-accounts.sh
