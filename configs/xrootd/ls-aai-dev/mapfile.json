@@ -1,1 +1,4 @@
-[{"sub": "4ff05c0b-1d83-42b7-a00a-8bd162df4165", "result": "lsaai-rucio"}]
+[
+    {"sub": "4ff05c0b-1d83-42b7-a00a-8bd162df4165", "result": "lsaai-rucio"},
+    {"group": "urn:geant:lifescience-ri.eu:group:lifescience:relying_services:RI-SCALE%20DEP%20DLM%20testbed#aai.lifescience-ri.eu", "result": "dependuser"}
+]

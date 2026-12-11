@@ -308,7 +308,7 @@ services:
       retries: 20
 
   rucio-client:
-    image: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:44c74c1b8a204b36cababad7ef432c962f8fbd5d
+    image: ghcr.io/ri-scale/dep-dlm-testbed/rucio-client:d9137d146a81dddbe021981a4dec6ce5c61709c9
     hostname: rucio-client
     depends_on:
       rucio-server:

@@ -138,6 +138,15 @@ claim_features() { # $1 label, $2 header JSON, $3 claims JSON, $4 userinfo JSON
     result "$1: entitlements in $src" "$ents"
     result "$1: preferred_username in $src" "$posix"
   done
+
+  # Claim name for XrdSciTokens groups_claim, and mapfile rule stubs per entitlement
+  local claim
+  claim=$(jq -r 'if has("eduperson_entitlement") then "eduperson_entitlement" elif has("entitlements") then "entitlements" else empty end' <<<"$4")
+  result "$1: groups_claim for userinfo" "${claim:-none}"
+  if [[ -n "$claim" ]]; then
+    echo "-- mapfile rule stubs (set result to a local account)"
+    jq -c --arg c "$claim" '.[$c] | if type == "string" then [.] else . end | .[] | {group: ., result: "<local-user>"}' <<<"$4"
+  fi
 }
 
 save_token() { # $1 access token; only with --save, never the refresh token
