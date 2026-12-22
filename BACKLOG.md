@@ -39,13 +39,14 @@ Testbed side:
 
 ## 4. Technology evolution
 
-- [ ] FTS4, once mature; not blocking `dep-dlm-deployment`
+- [ ] FTS: FTS-EGI (FTS3) is decommissioned from March 2027; move the CERN instance to an FTS3 instance carrying our patches (planned at DESY) and to FTS4 once it supports S3
 - [ ] **Optional:** second hyperscaler (EKS/AKS) and Vault-backed secrets on a hyperscaler
 - [ ] Additional storage technologies, as use cases require
 
 ## 5. Research infrastructure adoption
 
 - [x] Third-party copies from public RI holdings (ENES_DKRZ, EBI_BIA_BIOSTUDIES): HTTP-TPC pull into TEAPOT1 and XRD3, as on the CERN RI-SCALE instance (`make test-public-ri-transfers`)
+- [ ] Third-party copies from RI S3 storage that rejects bearer tokens (e.g. EBI LivingObjects, WEKA S3): read-only S3 keys on the source, token on the destination (MUSICA); validate in the testbed with the RI's credentials, then on the production FTS once it carries the patches (fts3 !98, Rucio `s3s`)
 - [ ] Third-party copies from token-protected RI storage (e.g. EISCAT WebDAV): clarify the accepted issuer/audience, then an E2E test that uploads its own test file first
 - [ ] e-infra trial (from mid-January): deploy `dep-dlm-deployment` on a single node at an e-infra site to validate the e-infra deployment model (KPI05); e-infra or RI operators then replicate it from the docs alone, and findings go back into the docs
 - [ ] WP3 alignment: assess extending `dep-dlm-deployment` to the WP3 frameworks (containers deployed via interLink), as a fixed core (Rucio, FTS) plus pluggable components; collect per RI/use case the components needed and the operator (RI or e-infra)
