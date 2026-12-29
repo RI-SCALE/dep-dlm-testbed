@@ -622,7 +622,7 @@ except AttributeError as e:
     print(f'  ✗ Subject-token seeding failed: {e}')
     print('    This usually means save_subject_token() is missing from the')
     print('    patched oidc.py - add the wrapper to')
-    print('    patches/rucio/oidc.py and re-run.')
+    print('    overrides/rucio/oidc.py and re-run.')
     sys.exit(1)
 except Exception as e:
     import traceback
@@ -957,7 +957,7 @@ setup_fts_oidc_provider() {
     # Both slash and no-slash forms are genuinely required (not just belt-
     # and-braces): submit-time lookup matches the raw JWT 'iss' claim
     # verbatim (no slash), while t_token has an FK (fk_token_issuer)
-    # requiring the SLASHED form. patches/fts/tokenproviders.py
+    # requiring the SLASHED form. overrides/fts/tokenproviders.py
     # stores issuer exactly as given, so both calls are needed.
     if [ "$SCOPE_PROFILE" = "egi-dev" ]; then
         _fts_admin -X POST -H "Content-Type: application/json" \

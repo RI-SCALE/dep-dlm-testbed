@@ -6,7 +6,7 @@
 
 ## Problem
 
-dep-dlm-testbed has no authorization layer today: `configs/rucio/` carries no `AUTHZ_MODE`, `OPA_URL`, or `RUCIO_OPA_DEBUG_INPUT` wiring, `patches/rucio/` has no `permission.py`/`oidc.py` authz hooks, and neither compose variant (`docker-compose.managed.yml` / `docker-compose.unmanaged.yml`) starts an OPA container. `configs/keycloak/realm.json` has no `entitlements` client scope, no `pep:rucio` scope, and no per-user `entitlements`/`acr` attributes — the claims `authz.rego` reads don't exist in this realm yet.
+dep-dlm-testbed has no authorization layer today: `configs/rucio/` carries no `AUTHZ_MODE`, `OPA_URL`, or `RUCIO_OPA_DEBUG_INPUT` wiring, `overrides/rucio/` has no `permission.py`/`oidc.py` authz hooks, and neither compose variant (`docker-compose.managed.yml` / `docker-compose.unmanaged.yml`) starts an OPA container. `configs/keycloak/realm.json` has no `entitlements` client scope, no `pep:rucio` scope, and no per-user `entitlements`/`acr` attributes — the claims `authz.rego` reads don't exist in this realm yet.
 
 opa-policy-package's phase6 already solved this exact problem for its own testbed, including both `AUTHZ_MODE=direct` and `AUTHZ_MODE=service`. This testbed only needs the `direct` half: no `authz-service`, no `AUTHZ_SERVICE_URL`/`AUTHZ_OIDC_AUDIENCE` wiring, no `rucio_authz_client` import in `permission.py`, no `authz-service` Keycloak client. Bringing over the service-mode branch would add an unused code path and an extra Keycloak client this testbed doesn't need — every consumer of `has_permission()` here goes through OPA directly.
 
@@ -35,7 +35,7 @@ opa-policy-package's phase6 already solved this exact problem for its own testbe
 
 **Keycloak realm.** Merge into `configs/keycloak/realm.json`: the `entitlements` client scope (two protocol mappers: `entitlements` list attribute, `acr` attribute) and the `pep:rucio` scope, both attached to the `rucio` client's `defaultClientScopes`. Add `entitlements`/`acr` attributes to existing realm users (`randomaccount`, `adminuser`, or whatever this realm's equivalents are named) so they carry the URNs `authz.rego`'s fallback entitlement map expects. The `authz-service` client and its `aud:authz-service` scope are **not** ported — direct mode needs neither.
 
-**Rucio patches.** Port only the direct-mode code path from the shown `permission.py`: `_has_permission_direct`, `_build_input`, `_token_claims`, `_owned_scopes`, `_rule_facts`, `_serialisable_kwargs`, and `opa_client.py`'s `query_opa`. Drop `AUTHZ_MODE` branching entirely — this repo's `has_permission()` always calls OPA directly, so the `if AUTHZ_MODE == "service"` dispatch and every `rucio_authz_client`/`ApiClient` import in the service-mode half of the file are omitted, not just disabled. `patches/rucio/oidc.py` needs whatever claim-forwarding hook populates `request.environ["token_claims"]` — check whether this repo's existing `oidc.py` patch already does this or whether it needs porting too.
+**Rucio overrides.** Port only the direct-mode code path from the shown `permission.py`: `_has_permission_direct`, `_build_input`, `_token_claims`, `_owned_scopes`, `_rule_facts`, `_serialisable_kwargs`, and `opa_client.py`'s `query_opa`. Drop `AUTHZ_MODE` branching entirely — this repo's `has_permission()` always calls OPA directly, so the `if AUTHZ_MODE == "service"` dispatch and every `rucio_authz_client`/`ApiClient` import in the service-mode half of the file are omitted, not just disabled. `overrides/rucio/oidc.py` needs whatever claim-forwarding hook populates `request.environ["token_claims"]` — check whether this repo's existing `oidc.py` patch already does this or whether it needs porting too.
 
 ## Touch points
 
@@ -44,9 +44,9 @@ opa-policy-package's phase6 already solved this exact problem for its own testbe
 | `configs/opa/authz.rego` | New — copied from opa-policy-package's phase6 Rego |
 | `scripts/ingest_policies.py` | New — testbed-scoped ingest script |
 | `configs/keycloak/realm.json` | Add `entitlements`/`pep:rucio` client scopes, user attributes |
-| `patches/rucio/permission.py` | New — direct-mode `has_permission()` only |
-| `patches/rucio/opa_client.py` (or equivalent) | New — `query_opa()` |
-| `patches/rucio/oidc.py` | Check/extend — claim forwarding into `request.environ` |
+| `overrides/rucio/permission.py` | New — direct-mode `has_permission()` only |
+| `overrides/rucio/opa_client.py` (or equivalent) | New — `query_opa()` |
+| `overrides/rucio/oidc.py` | Check/extend — claim forwarding into `request.environ` |
 | `deploy/compose/docker-compose.managed.yml` | Add `opa`, `opa-init`; env vars on `rucio-server`/`rucio-daemons` |
 | `deploy/compose/docker-compose.unmanaged.yml` | Same |
 | `deploy/compose/docker-compose.managed.ci.yml`, `.unmanaged.ci.yml` | Same, if these don't inherit from the base files |
@@ -67,13 +67,13 @@ opa-policy-package's phase6 already solved this exact problem for its own testbe
 1. Copy Rego + write the testbed-scoped ingest script; verify `curl localhost:8181/v1/data/vo/authz/v1/allow` responds correctly against hand-crafted input before touching Rucio.
 2. Add `opa`/`opa-init` to compose (both variants), no Rucio wiring yet — confirm the containers start and ingest succeeds in isolation.
 3. Realm changes: add scopes/attributes, confirm via a minted token that `entitlements`/`acr` claims appear.
-4. Port `permission.py`/`opa_client.py`/`oidc.py` patches; wire `OPA_URL`/`OPA_POLICY_PATH` env vars into `rucio-server`/`rucio-daemons`.
+4. Port `permission.py`/`opa_client.py`/`oidc.py` overrides; wire `OPA_URL`/`OPA_POLICY_PATH` env vars into `rucio-server`/`rucio-daemons`.
 5. Integration tests pass locally against compose.
 6. Only then: Helm chart / GitOps values parity, as a separate follow-up design or PR.
 
 ## Open questions
 
-- Does this repo's existing `patches/rucio/oidc.py` already forward token claims into `request.environ`, or does that need to be added as part of this work? (Needs inspection before Design is finalized — affects Touch points.)
+- Does this repo's existing `overrides/rucio/oidc.py` already forward token claims into `request.environ`, or does that need to be added as part of this work? (Needs inspection before Design is finalized — affects Touch points.)
 - Policy ID naming: opa-policy-package's own `ingest_policies.py` uses `authz_v1` as the `policy_id` for a Rego file declaring `package vo.authz.v1` — a pre-existing inconsistency there, not something to copy blindly. Confirm what OPA policy ID convention this repo should use.
 - Does `dep-dlm-testbed` need `RUCIO_OPA_DEBUG_INPUT` exposed as a compose-level toggle, or is direct env-var override on the container sufficient?
 - Are the entitlement URNs (`urn:example:aai.example.org:...`) meant to stay as placeholder/example values here too, or does this testbed have a real AAI namespace it should use instead?

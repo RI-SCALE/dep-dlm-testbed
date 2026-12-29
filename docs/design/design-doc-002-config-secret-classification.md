@@ -25,9 +25,9 @@ was genuinely non-sensitive; a few files weren't.
 | `fts3restconfig` | `testbed-configs` (ConfigMap) | No credentials. `managed`/`unmanaged` variant resolved once at generation time into a single `fts3restconfig` key — no runtime selection in any consumer |
 | `authdb`, `scitokens.conf`, `xrdrucio-scitokens.cfg` | `testbed-configs` (ConfigMap) | No credentials |
 | `application.yml`, `config.ini`, `data.properties`, `logback.xml`, `user-mapping.csv` | `testbed-configs` (ConfigMap) | No credentials; `user-mapping.csv` is pseudonymous subject IDs, not secrets |
-| Python source patches | `testbed-patches` (ConfigMap) | Not in original scope — reclassified once `rucio-server`/`rucio-daemons` gained ConfigMap-mount support (see Generation mechanism) |
-| Bootstrap/entrypoint scripts | `testbed-scripts` (ConfigMap) | Same reasoning as patches |
-| E2E test suite | `testbed-tests` (ConfigMap) | Same reasoning as patches |
+| Python source overrides | `testbed-overrides` (ConfigMap) | Not in original scope — reclassified once `rucio-server`/`rucio-daemons` gained ConfigMap-mount support (see Generation mechanism) |
+| Bootstrap/entrypoint scripts | `testbed-scripts` (ConfigMap) | Same reasoning as overrides |
+| E2E test suite | `testbed-tests` (ConfigMap) | Same reasoning as overrides |
 
 `testbed-certs` and `testbed-secrets` are the only Secrets anywhere in
 either deployment path. Everything else is a ConfigMap.
@@ -49,7 +49,7 @@ environment.
 
 The umbrella chart's own templates
 (`deploy/helm-charts/dep-dlm-testbed/templates/testbed-*.yaml`) are the
-single source of truth for `testbed-configs`/`testbed-patches`/
+single source of truth for `testbed-configs`/`testbed-overrides`/
 `testbed-scripts`/`testbed-tests` across **both** deployment paths.
 GitOps renders the same templates directly
 (`scripts/render-testbed-configmaps.sh`, via

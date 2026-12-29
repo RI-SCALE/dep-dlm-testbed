@@ -1,0 +1,7 @@
+# local file                                upstream path (fts-rest-flask, = Dockerfile.fts ref)
+overrides/fts/cloud.py                 src/fts3rest/fts3rest/controllers/config/cloud.py
+overrides/fts/cloudStorage.py          src/fts3rest/fts3rest/model/cloudStorage.py
+overrides/fts/JobBuilder.py            src/fts3rest/fts3rest/lib/JobBuilder.py
+overrides/fts/middleware.py            src/fts3rest/fts3rest/config/middleware.py
+overrides/fts/openidconnect.py         src/fts3rest/fts3rest/lib/openidconnect.py
+overrides/fts/tokenproviders.py        src/fts3rest/fts3rest/controllers/config/tokenproviders.py

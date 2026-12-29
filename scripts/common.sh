@@ -130,7 +130,7 @@ seed_vault() {
   fi
 }
 
-# render_testbed_configmaps — testbed-configs/patches/scripts/tests,
+# render_testbed_configmaps — testbed-configs/overrides/scripts/tests,
 # rendered from the umbrella chart's own templates (single source of
 # truth with the local/helm-only deployment path — see
 # render-testbed-configmaps.sh for the full rationale and for re-running

@@ -15,7 +15,7 @@ machinery is wrong outside a testbed:
 | Testbed umbrella mechanism | Why it's testbed-only |
 |---|---|
 | `certs.files` baking PEMs into a Secret from `files/` symlinks | secrets in git/chart |
-| `testbed-patches` mounting `oidc.py`/`fts3.py`/`constants.py` over site-packages | a fork over upstream code |
+| `testbed-overrides` mounting `oidc.py`/`fts3.py`/`constants.py` over site-packages | a fork over upstream code |
 | `bootstrap-db.py` Job (post-install hook) | implicit, unordered hook |
 | flat `testbed-configs` slurp + token-mode cfg switch | bakes `keycloak:8443` etc. into config |
 | vendored `rucio-daemons` chart (items/lifecycle patch) | local fork of an upstream chart |
@@ -64,7 +64,7 @@ profile be `--flow`/`--scope-profile` flags rather than committed values.
 | Testbed mechanism | Blueprint replacement |
 |---|---|
 | `certs.files` | External Secrets + Vault |
-| `testbed-patches` | projected from Vault as a Secret |
+| `testbed-overrides` | projected from Vault as a Secret |
 | `bootstrap-db.py` hook | explicit `run-bootstrap-db.sh` step (see Ordering) |
 | `testbed-configs` + cfg switch | per-component values in `base/values/`, endpoints via Vault |
 | vendored `rucio-daemons` | `RI-SCALE/rucio-helm-charts` fork pinned by commit + values, until upstream in rucio/helm-charts |
@@ -116,7 +116,7 @@ the per-env secrets overlay, so an endpoint change is an overlay edit.
   don't care which.
 - External Secrets Operator reconciles first; a `ClusterSecretStore` (same name
   across envs) targets the env's Vault; ExternalSecrets project certs, configs,
-  patches and the Rucio config into native Secrets the charts mount.
+  overrides and the Rucio config into native Secrets the charts mount.
 - Sandbox seeds its dev Vault with `seed-vault.sh` (clones the repo at the
   bootstrapped revision, generates runtime certs, `vault kv put`).
   Staging/production Vaults are seeded out-of-band by an operator; GCP staging

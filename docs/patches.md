@@ -6,8 +6,8 @@ ConfigMap in Kubernetes).
 
 ## Tracking
 
-- `patches/<component>.manifest` maps each patched file to its upstream path.
-- `make patches` writes unified diffs to `diffs/<component>/` against the pinned
+- `overrides/<component>.manifest` maps each patched file to its upstream path.
+- `make patches` writes unified diffs to `patches/<component>/` against the pinned
   refs in the Makefile (`RUCIO_REF`, `FTS_REST_REF`). Each ref
   **must match the image** the file is mounted into.
 - `make patches-check` fails CI if a patched file changed without regenerated diffs.

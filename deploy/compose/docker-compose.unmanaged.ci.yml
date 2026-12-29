@@ -95,12 +95,12 @@ services:
       - ${TESTBED_HOST_SOURCE}/configs/fts/${CONFIG_PROFILE_DIR}fts3config:/etc/fts3/fts3config:ro
       - ${TESTBED_HOST_SOURCE}/configs/fts/${CONFIG_PROFILE_DIR}unmanaged.fts3restconfig:/etc/fts3/fts3restconfig:ro
       - ${TESTBED_HOST_SOURCE}/scripts/fts/docker-entrypoint.sh:/docker-entrypoint.sh:ro
-      - ${TESTBED_HOST_SOURCE}/patches/fts/middleware.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/config/middleware.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/fts/openidconnect.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/openidconnect.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/fts/JobBuilder.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/JobBuilder.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/fts/cloudStorage.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/model/cloudStorage.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/fts/cloud.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/controllers/config/cloud.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/fts/tokenproviders.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/controllers/config/tokenproviders.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/fts/middleware.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/config/middleware.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/fts/openidconnect.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/openidconnect.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/fts/JobBuilder.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/JobBuilder.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/fts/cloudStorage.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/model/cloudStorage.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/fts/cloud.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/controllers/config/cloud.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/fts/tokenproviders.py:/tmp/fts-rest-flask/src/fts3rest/fts3rest/controllers/config/tokenproviders.py:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     entrypoint:
       - bash
@@ -286,12 +286,12 @@ services:
       - ${TESTBED_HOST_SOURCE}/certs/5fca1cb1.0:/etc/grid-security/certificates/5fca1cb1.0:ro
       - ${TESTBED_HOST_SOURCE}/certs/rucio_ca.pem:/etc/grid-security/certificates/rucio_ca.pem:ro
       - ${TESTBED_HOST_SOURCE}/certs/hostcert_with_key.pem:/etc/grid-security/hostcert_with_key.pem:ro
-      - ${TESTBED_HOST_SOURCE}/patches/rucio/fts3.py:/usr/local/lib/python3.9/site-packages/rucio/transfertool/fts3.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/rucio/oidc.py:/usr/local/lib/python3.9/site-packages/rucio/core/oidc.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/rucio/constants.py:/usr/local/lib/python3.9/site-packages/rucio/common/constants.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/rucio/rse.py:/usr/local/lib/python3.9/site-packages/rucio/core/rse.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/rucio/authentication.py:/usr/local/lib/python3.9/site-packages/rucio/core/authentication.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/rucio/common.py:/usr/local/lib/python3.9/site-packages/rucio/web/rest/flaskapi/v1/common.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/rucio/fts3.py:/usr/local/lib/python3.9/site-packages/rucio/transfertool/fts3.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/rucio/oidc.py:/usr/local/lib/python3.9/site-packages/rucio/core/oidc.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/rucio/constants.py:/usr/local/lib/python3.9/site-packages/rucio/common/constants.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/rucio/rse.py:/usr/local/lib/python3.9/site-packages/rucio/core/rse.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/rucio/authentication.py:/usr/local/lib/python3.9/site-packages/rucio/core/authentication.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/rucio/common.py:/usr/local/lib/python3.9/site-packages/rucio/web/rest/flaskapi/v1/common.py:ro
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost/ping"]
       interval: 10s
@@ -368,12 +368,12 @@ services:
       - ${TESTBED_HOST_SOURCE}/certs/rucio_ca.pem:/etc/grid-security/certificates/rucio_ca.pem:ro
       - ${TESTBED_HOST_SOURCE}/certs/hostcert_with_key.pem:/etc/grid-security/hostcert_with_key.pem:ro
       - ${TESTBED_HOST_SOURCE}/certs/rucio_ca.pem:/etc/pki/ca-trust/source/anchors/rucio-ca.crt:ro
-      - ${TESTBED_HOST_SOURCE}/patches/rucio/fts3.py:/usr/local/lib/python3.9/site-packages/rucio/transfertool/fts3.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/rucio/oidc.py:/usr/local/lib/python3.9/site-packages/rucio/core/oidc.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/rucio/constants.py:/usr/local/lib/python3.9/site-packages/rucio/common/constants.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/rucio/rse.py:/usr/local/lib/python3.9/site-packages/rucio/core/rse.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/rucio/authentication.py:/usr/local/lib/python3.9/site-packages/rucio/core/authentication.py:ro
-      - ${TESTBED_HOST_SOURCE}/patches/rucio/common.py:/usr/local/lib/python3.9/site-packages/rucio/web/rest/flaskapi/v1/common.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/rucio/fts3.py:/usr/local/lib/python3.9/site-packages/rucio/transfertool/fts3.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/rucio/oidc.py:/usr/local/lib/python3.9/site-packages/rucio/core/oidc.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/rucio/constants.py:/usr/local/lib/python3.9/site-packages/rucio/common/constants.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/rucio/rse.py:/usr/local/lib/python3.9/site-packages/rucio/core/rse.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/rucio/authentication.py:/usr/local/lib/python3.9/site-packages/rucio/core/authentication.py:ro
+      - ${TESTBED_HOST_SOURCE}/overrides/rucio/common.py:/usr/local/lib/python3.9/site-packages/rucio/web/rest/flaskapi/v1/common.py:ro
 
   usage-reporter:
     image: ghcr.io/ri-scale/dep-dlm-usage-reporter:0.6.0

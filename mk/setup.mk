@@ -10,15 +10,15 @@ FTS_REST_URL := https://gitlab.cern.ch/fts/fts-rest-flask.git
 ## Setup
 
 .PHONY: patches
-patches: ## Regenerate diffs/ against pinned upstream refs
-	./scripts/make-patches.sh rucio    $(RUCIO_URL)    $(RUCIO_REF)    patches/rucio.manifest    diffs/rucio
-	./scripts/make-patches.sh fts-rest $(FTS_REST_URL) $(FTS_REST_REF) patches/fts-rest.manifest diffs/fts-rest
+patches: ## Regenerate patches/ against pinned upstream refs
+	./scripts/make-patches.sh rucio    $(RUCIO_URL)    $(RUCIO_REF)    overrides/rucio.manifest    patches/rucio
+	./scripts/make-patches.sh fts-rest $(FTS_REST_URL) $(FTS_REST_REF) overrides/fts-rest.manifest patches/fts-rest
 
 .PHONY: patches-check
-patches-check: patches ## Fail if patched files changed without regenerating diffs
-	@if [ -n "$$(git status --porcelain -- diffs/)" ]; then \
-		git status --short -- diffs/; git diff -- diffs/; \
-		echo "::error::diffs/ is stale — run 'make patches' and commit the result"; exit 1; \
+patches-check: patches ## Fail if patched files changed without regenerating patches
+	@if [ -n "$$(git status --porcelain -- patches/)" ]; then \
+		git status --short -- patches/; git diff -- patches/; \
+		echo "::error::patches/ is stale — run 'make patches' and commit the result"; exit 1; \
 	fi
 
 .PHONY: certs

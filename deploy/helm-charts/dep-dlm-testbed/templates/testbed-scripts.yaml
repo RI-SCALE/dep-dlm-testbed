@@ -1,6 +1,6 @@
 {{- if .Values.scripts.create }}
 {{- /*
-  Same technique as patches-cm.yaml: everything under files/scripts/ goes
+  Same technique as testbed-overrides.yaml: everything under files/scripts/ goes
   into one ConfigMap, keyed by path-with-slashes-replaced-by-"--". Avoids
   the basename collisions that used to require a separate ConfigMap per
   subdirectory (fts/docker-entrypoint.sh vs xrootd/docker-entrypoint.sh
