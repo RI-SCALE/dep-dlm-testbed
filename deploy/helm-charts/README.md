@@ -12,17 +12,17 @@ helm-charts/
 │   ├── Chart.yaml              # Subcharts below (file://) plus external ones
 │   ├── values.yaml             # Single source of truth (toggles, OIDC, images)
 │   ├── files/                  # Symlinks to the repo root (Helm can't read outside the chart)
-│   │   ├── certs/    → <repo>/certs
-│   │   ├── configs/  → <repo>/configs
-│   │   ├── scripts/  → <repo>/scripts
-│   │   ├── tests/    → <repo>/tests
-│   │   └── patches/  → <repo>/patches
+│   │   ├── certs/      → <repo>/certs
+│   │   ├── configs/    → <repo>/configs
+│   │   ├── scripts/    → <repo>/scripts
+│   │   ├── tests/      → <repo>/tests
+│   │   └── overrides/  → <repo>/overrides
 │   └── templates/
 │       ├── testbed-certs.yaml           # Host and CA certs — Secret
 │       ├── testbed-secrets.yaml         # rucio.cfg, alembic.ini, idpsecrets.json, realm.json,
 │       │                                # userpass-client.cfg, fts3config — Secret
 │       ├── testbed-configs.yaml         # Non-sensitive shared config — ConfigMap
-│       ├── testbed-patches.yaml         # Python source patches — ConfigMap
+│       ├── testbed-overrides.yaml         # Python source overrides — ConfigMap
 │       ├── testbed-scripts.yaml         # Bootstrap and entrypoint scripts — ConfigMap
 │       ├── testbed-tests.yaml           # E2E test suite — ConfigMap
 │       ├── opa-policy-data.yaml         # ODRL and vo.policy data for the OPA bundle — ConfigMap
@@ -41,7 +41,7 @@ External subcharts (`helm dependency update` fetches them; versions in `Chart.lo
 - `ruciodb`: bitnami/postgresql.
 - `rucio-server`, `rucio-daemons`: a fork of rucio/helm-charts, pinned to a
   commit, that adds `configMounts` (ConfigMap-sourced mounts) next to the
-  native `secretMounts`. Needed because `testbed-patches` and
+  native `secretMounts`. Needed because `testbed-overrides` and
   `testbed-configs` are ConfigMaps, not Secrets: classified by actual
   sensitivity, not by which object kind happened to be convenient (ADR-004).
 - kube-prometheus-stack, Loki and Alloy (with `observability.enabled`).
@@ -49,7 +49,7 @@ External subcharts (`helm dependency update` fetches them; versions in `Chart.lo
   a nightly CronJob (dry-run in the testbed).
 
 These templates are the single source of truth for `testbed-configs`/
-`testbed-patches`/`testbed-scripts`/`testbed-tests` across every
+`testbed-overrides`/`testbed-scripts`/`testbed-tests` across every
 deployment path — GitOps renders the same templates via
 `scripts/render-testbed-configmaps.sh` rather than maintaining a
 separate definition.
@@ -61,12 +61,12 @@ everything else is a ConfigMap.
 
 ```bash
 cd dep-dlm-testbed/files
-rm -f certs configs scripts tests patches
+rm -f certs configs scripts tests overrides
 ln -s ../../../../certs certs
 ln -s ../../../../configs configs
 ln -s ../../../../scripts scripts
 ln -s ../../../../tests tests
-ln -s ../../../../patches patches
+ln -s ../../../../overrides overrides
 ```
 
 ## Quickstart

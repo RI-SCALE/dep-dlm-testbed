@@ -18,8 +18,8 @@ ConfigMaps, and dep-dlm-deployment copies them over on every promotion
 
 ```bash
 ALLOW=(
-  patches/rucio
-  patches/fts
+  overrides/rucio
+  overrides/fts
   scripts/rucio
   scripts/ingest_policies.py
   configs/fts/gfal2_http_plugin.conf
@@ -53,7 +53,7 @@ ALLOW=(
 
 ## Non-goals
 
-- **Patches** (`patches/rucio`, `patches/fts`) stay mounted. They are
+- **Patches** (`overrides/rucio`, `overrides/fts`) stay mounted. They are
   documented and diffed in the testbed (`docs/patches.md`, `make patches`)
   until they land upstream; baking them into images would hide them.
 - **Environment data** stays files: the ODRL policies
@@ -149,8 +149,8 @@ The testbed uses it as follows:
 
 ```bash
 ALLOW=(
-  patches/rucio
-  patches/fts
+  overrides/rucio
+  overrides/fts
   configs/opa/odrl
   configs/opa/vo-policy.json
 )

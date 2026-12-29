@@ -59,7 +59,7 @@ secrets:
   create: true
 scripts:
   create: true
-patches:
+overrides:
   create: true
 tests:
   create: true
@@ -148,28 +148,28 @@ ruciodb:
       subPath: idpsecrets.json
 
   configMounts:
-    # Python patches
-    - configMapFullName: testbed-patches
+    # Python overrides
+    - configMapFullName: testbed-overrides
       volumeName: fts3-patch
       mountPath: /usr/local/lib/python3.9/site-packages/rucio/transfertool/fts3.py
       subPath: rucio--fts3.py
-    - configMapFullName: testbed-patches
+    - configMapFullName: testbed-overrides
       volumeName: oidc-patch
       mountPath: /usr/local/lib/python3.9/site-packages/rucio/core/oidc.py
       subPath: rucio--oidc.py
-    - configMapFullName: testbed-patches
+    - configMapFullName: testbed-overrides
       volumeName: constants-patch
       mountPath: /usr/local/lib/python3.9/site-packages/rucio/common/constants.py
       subPath: rucio--constants.py
-    - configMapFullName: testbed-patches
+    - configMapFullName: testbed-overrides
       volumeName: rse-patch
       mountPath: /usr/local/lib/python3.9/site-packages/rucio/core/rse.py
       subPath: rucio--rse.py
-    - configMapFullName: testbed-patches
+    - configMapFullName: testbed-overrides
       volumeName: authentication-patch
       mountPath: /usr/local/lib/python3.9/site-packages/rucio/core/authentication.py
       subPath: rucio--authentication.py
-    - configMapFullName: testbed-patches
+    - configMapFullName: testbed-overrides
       volumeName: common-patch
       mountPath: /usr/local/lib/python3.9/site-packages/rucio/web/rest/flaskapi/v1/common.py
       subPath: rucio--common.py
@@ -304,27 +304,27 @@ rucio-daemons:
       subPath: idpsecrets.json
 
   configMounts:
-    - configMapFullName: testbed-patches
+    - configMapFullName: testbed-overrides
       volumeName: fts3-patch
       mountPath: /usr/local/lib/python3.9/site-packages/rucio/transfertool/fts3.py
       subPath: rucio--fts3.py
-    - configMapFullName: testbed-patches
+    - configMapFullName: testbed-overrides
       volumeName: oidc-patch
       mountPath: /usr/local/lib/python3.9/site-packages/rucio/core/oidc.py
       subPath: rucio--oidc.py
-    - configMapFullName: testbed-patches
+    - configMapFullName: testbed-overrides
       volumeName: constants-patch
       mountPath: /usr/local/lib/python3.9/site-packages/rucio/common/constants.py
       subPath: rucio--constants.py
-    - configMapFullName: testbed-patches
+    - configMapFullName: testbed-overrides
       volumeName: rse-patch
       mountPath: /usr/local/lib/python3.9/site-packages/rucio/core/rse.py
       subPath: rucio--rse.py
-    - configMapFullName: testbed-patches
+    - configMapFullName: testbed-overrides
       volumeName: authentication-patch
       mountPath: /usr/local/lib/python3.9/site-packages/rucio/core/authentication.py
       subPath: rucio--authentication.py
-    - configMapFullName: testbed-patches
+    - configMapFullName: testbed-overrides
       volumeName: common-patch
       mountPath: /usr/local/lib/python3.9/site-packages/rucio/web/rest/flaskapi/v1/common.py
       subPath: rucio--common.py
@@ -397,9 +397,9 @@ fts:
       configMap:
         name: testbed-configs
 
-    - name: patches
+    - name: overrides
       configMap:
-        name: testbed-patches
+        name: testbed-overrides
 
   volumeMounts:
     # Certs
@@ -446,23 +446,23 @@ fts:
       mountPath: /docker-entrypoint.sh
       subPath: fts--docker-entrypoint.sh
 
-    # Python patches for fts-rest-flask
-    - name: patches
+    # Python overrides for fts-rest-flask
+    - name: overrides
       mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/config/middleware.py
       subPath: fts--middleware.py
-    - name: patches
+    - name: overrides
       mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/openidconnect.py
       subPath: fts--openidconnect.py
-    - name: patches
+    - name: overrides
       mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/JobBuilder.py
       subPath: fts--JobBuilder.py
-    - name: patches
+    - name: overrides
       mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/model/cloudStorage.py
       subPath: fts--cloudStorage.py
-    - name: patches
+    - name: overrides
       mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/controllers/config/cloud.py
       subPath: fts--cloud.py
-    - name: patches
+    - name: overrides
       mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/controllers/config/tokenproviders.py
       subPath: fts--tokenproviders.py
 
@@ -832,9 +832,9 @@ teapot1:
       configMap:
         name: testbed-configs
 
-    - name: patches
+    - name: overrides
       configMap:
-        name: testbed-patches
+        name: testbed-overrides
 
     - name: teapot-data
       persistentVolumeClaim:
@@ -967,9 +967,9 @@ teapot2:
       configMap:
         name: testbed-configs
 
-    - name: patches
+    - name: overrides
       configMap:
-        name: testbed-patches
+        name: testbed-overrides
 
     - name: teapot-data
       persistentVolumeClaim:

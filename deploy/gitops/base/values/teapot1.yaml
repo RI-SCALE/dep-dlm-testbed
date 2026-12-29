@@ -35,9 +35,9 @@ volumes:
   - name: configs
     configMap:
       name: testbed-configs
-  - name: patches
+  - name: overrides
     configMap:
-      name: testbed-patches
+      name: testbed-overrides
   - name: teapot-data
     persistentVolumeClaim:
       claimName: teapot1-data

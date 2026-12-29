@@ -1,5 +1,5 @@
-# Vendored code, generated diffs and files mounted over upstream stay byte-for-byte
-exclude: ^(diffs/|patches/(rucio|fts|teapot)/[^/]+\.py$)
+# Vendored code, generated patches and files mounted over upstream stay byte-for-byte
+exclude: ^(patches/|overrides/(rucio|fts|teapot)/[^/]+\.py$)
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -26,7 +26,7 @@ repos:
     hooks:
       - id: ruff-check
         args: [ --fix ]
-        exclude: ^patches/.*\.py$
+        exclude: ^overrides/.*\.py$
       - id: ruff-format
 
   - repo: local

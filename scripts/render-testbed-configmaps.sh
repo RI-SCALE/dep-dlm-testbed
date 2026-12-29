@@ -48,17 +48,17 @@ preflight() {
 }
 
 render_and_apply() {
-  log "Rendering testbed-configs/patches/scripts/tests and OPA ConfigMaps (scopeProfile=${SCOPE_PROFILE} tokenMode=${TOKEN_MODE}) into ${K8S_NAMESPACE}"
+  log "Rendering testbed-configs/overrides/scripts/tests and OPA ConfigMaps (scopeProfile=${SCOPE_PROFILE} tokenMode=${TOKEN_MODE}) into ${K8S_NAMESPACE}"
   helm template testbed "$CHART_DIR" \
     --show-only templates/testbed-configs.yaml \
-    --show-only templates/testbed-patches.yaml \
+    --show-only templates/testbed-overrides.yaml \
     --show-only templates/testbed-scripts.yaml \
     --show-only templates/testbed-tests.yaml \
     --show-only templates/opa-policy-data.yaml \
     --set global.scopeProfile="$SCOPE_PROFILE" \
     --set global.tokenMode="$TOKEN_MODE" \
     | kubectl apply --server-side --force-conflicts -n "$K8S_NAMESPACE" -f -
-  log "testbed-configs/patches/scripts/tests and opa-policy-data applied."
+  log "testbed-configs/overrides/scripts/tests and opa-policy-data applied."
 }
 
 # ── Main Entry Point ────────────────────────────────────────────────────────

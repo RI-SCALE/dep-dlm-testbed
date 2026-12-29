@@ -32,9 +32,9 @@ volumes:
   - name: configs
     configMap:
       name: testbed-configs
-  - name: patches
+  - name: overrides
     configMap:
-      name: testbed-patches
+      name: testbed-overrides
 
 volumeMounts:
   - { name: certs, mountPath: /etc/grid-security/hostcert.pem, subPath: hostcert.pem }
@@ -46,9 +46,9 @@ volumeMounts:
   - { name: certs, mountPath: /etc/pki/ca-trust/source/anchors/rucio-ca.crt, subPath: rucio_ca.pem }
   - { name: secrets, mountPath: /etc/fts3/fts3config, subPath: fts3config }
   - { name: secrets, mountPath: /etc/fts3/fts3restconfig, subPath: fts3restconfig }
-  - { name: patches, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/config/middleware.py, subPath: fts--middleware.py }
-  - { name: patches, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/openidconnect.py, subPath: fts--openidconnect.py }
-  - { name: patches, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/JobBuilder.py,     subPath: fts--JobBuilder.py }
-  - { name: patches, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/model/cloudStorage.py,     subPath: fts--cloudStorage.py }
-  - { name: patches, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/controllers/config/cloud.py, subPath: fts--cloud.py }
-  - { name: patches, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/controllers/config/tokenproviders.py, subPath: fts--tokenproviders.py }
+  - { name: overrides, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/config/middleware.py, subPath: fts--middleware.py }
+  - { name: overrides, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/openidconnect.py, subPath: fts--openidconnect.py }
+  - { name: overrides, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/lib/JobBuilder.py,     subPath: fts--JobBuilder.py }
+  - { name: overrides, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/model/cloudStorage.py,     subPath: fts--cloudStorage.py }
+  - { name: overrides, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/controllers/config/cloud.py, subPath: fts--cloud.py }
+  - { name: overrides, mountPath: /tmp/fts-rest-flask/src/fts3rest/fts3rest/controllers/config/tokenproviders.py, subPath: fts--tokenproviders.py }

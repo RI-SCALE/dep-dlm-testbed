@@ -20,7 +20,7 @@ this is the operational entry point.
   branch; see `docs/concepts/gitops-branch-development.md` for why these are
   kept in separate files) and the OCI HelmRepositories for the released charts.
 
-`testbed-configs`/`testbed-patches`/`testbed-scripts`/`testbed-tests` are
+`testbed-configs`/`testbed-overrides`/`testbed-scripts`/`testbed-tests` are
 **not** Kustomize-generated or GitOps-synced — same as Vault seeding and the
 Rucio DB bootstrap, they're rendered once at bootstrap time
 (`scripts/render-testbed-configmaps.sh`, via `helm template` against

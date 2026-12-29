@@ -53,33 +53,32 @@ secretMounts:
     mountPath: /opt/rucio/etc/idpsecrets.json
     subPath: idpsecrets.json
 
-# testbed-patches is a ConfigMap now (see patches/kustomization.yaml —
-# converted from secretGenerator, since none of its content is sensitive),
+# testbed-overrides is a ConfigMap now,
 # so it mounts via configMounts, not secretMounts. Requires rucio-server's
 # templates/deployment.yaml + values.yaml to support configMounts — patched
 # alongside this change; see deploy/helm-charts/rucio-server/.
 configMounts:
-  - configMapFullName: testbed-patches
+  - configMapFullName: testbed-overrides
     volumeName: fts3-patch
     mountPath: /usr/local/lib/python3.9/site-packages/rucio/transfertool/fts3.py
     subPath: rucio--fts3.py
-  - configMapFullName: testbed-patches
+  - configMapFullName: testbed-overrides
     volumeName: oidc-patch
     mountPath: /usr/local/lib/python3.9/site-packages/rucio/core/oidc.py
     subPath: rucio--oidc.py
-  - configMapFullName: testbed-patches
+  - configMapFullName: testbed-overrides
     volumeName: constants-patch
     mountPath: /usr/local/lib/python3.9/site-packages/rucio/common/constants.py
     subPath: rucio--constants.py
-  - configMapFullName: testbed-patches
+  - configMapFullName: testbed-overrides
     volumeName: rse-patch
     mountPath: /usr/local/lib/python3.9/site-packages/rucio/core/rse.py
     subPath: rucio--rse.py
-  - configMapFullName: testbed-patches
+  - configMapFullName: testbed-overrides
     volumeName: authentication-patch
     mountPath: /usr/local/lib/python3.9/site-packages/rucio/core/authentication.py
     subPath: rucio--authentication.py
-  - configMapFullName: testbed-patches
+  - configMapFullName: testbed-overrides
     volumeName: common-patch
     mountPath: /usr/local/lib/python3.9/site-packages/rucio/web/rest/flaskapi/v1/common.py
     subPath: rucio--common.py

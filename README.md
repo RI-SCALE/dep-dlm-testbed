@@ -14,7 +14,7 @@ CI covers each supported combination: Compose and Kubernetes; the bundled Keyclo
 - **Authorisation:** Rucio delegates permission checks to OPA via a Rego policy package
 - **Storage authorisation:** XRootD and Teapot authorise by entitlement; on the bundled Keycloak profile Teapot maps each token to a per-user account
 - **Storage:** XRootD, Teapot WebDAV, S3 (Copernicus Data Space) and public HTTPS sources of research infrastructures (ENES, EBI)
-- **Upstream patches:** minimal patches to Rucio, FTS3, gfal2, davix and Teapot for features not yet upstream: patched files in [patches/](./patches/), generated diffs in [diffs/](./diffs/), overview in [docs/patches.md](./docs/patches.md), decisions in [docs/adrs/](./docs/adrs/) and [docs/design/](./docs/design/)
+- **Upstream patches:** minimal patches to Rucio, FTS3, gfal2, davix and Teapot for features not yet upstream: patched files in [overrides/](./overrides/), generated diffs in [patches/](./patches/), overview in [docs/patches.md](./docs/patches.md), decisions in [docs/adrs/](./docs/adrs/) and [docs/design/](./docs/design/)
 
 ## Quick start
 
@@ -169,8 +169,8 @@ Help
   help                 Show this help
 
 Setup
-  patches              Regenerate diffs/ against pinned upstream refs
-  patches-check        Fail if patched files changed without regenerating diffs
+  patches              Regenerate patches/ against pinned upstream refs
+  patches-check        Fail if patched files changed without regenerating patches
   certs                Generate CA and host certificates
   init                 Init testbed accounts, RSEs, OIDC seed
 
